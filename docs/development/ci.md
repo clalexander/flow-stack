@@ -53,10 +53,14 @@ node .github/scripts/build-pages-examples.ts
 
 ## Required Checks
 
-Branch rulesets for `main` and `dev` require:
+Branch rulesets for `main` (`Production branch`) and `dev` (`Integration branch`) require a pull request, with no required approvals and only merge or squash merges, and these checks from GitHub Actions:
 
-- `Verification`
+- `Verify / Verification`
 - `Validate PR title`
+
+A branch does not need to be up to date with its base before merging. Only the release automation App may bypass, and only on `main`, so it can push the release commit. A separate `Default` ruleset blocks deleting and force-pushing both branches.
+
+Promotion pull requests from `release/*` branches skip `Validate PR title`. A skipped required check counts as passing, so promotions stay mergeable.
 
 GitHub only offers checks that have reported recently. If either is missing when configuring a ruleset, run the workflows on a pull request first.
 
