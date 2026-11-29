@@ -18,13 +18,14 @@ Flow Stack has one authoritative verification contract. Pull requests and releas
 
 ## The Verification Contract
 
-`verify.yml` runs four working jobs and one aggregate:
+`verify.yml` runs five working jobs and one aggregate:
 
 1. **Prepare compatibility matrix** derives the supported React majors from package metadata.
 2. **Quality** installs with a frozen lockfile, reports all dependency advisories, blocks on fixable advisories and signature failures, then checks formatting and lint.
 3. **Examples** installs with a frozen lockfile and builds both Vite example packages.
 4. **Compatibility** runs typecheck, build, and tests across every supported Node and React combination with `fail-fast: false`.
-5. **Verification** is the stable aggregate. It runs with `if: always()` and succeeds only when every upstream job succeeded, so a failed, cancelled, or unexpectedly skipped job fails the check.
+5. **Release tooling** runs `semantic-release --version` on the release runtime. semantic-release checks its Node engine range first, so a release-tool upgrade that needs a newer runtime fails here instead of at release time.
+6. **Verification** is the stable aggregate. It runs with `if: always()` and succeeds only when every upstream job succeeded, so a failed, cancelled, or unexpectedly skipped job fails the check.
 
 `Verification` is a naming contract with branch protection. Renaming that job breaks required status checks.
 
@@ -65,6 +66,8 @@ React support is declared once, in `peerDependencies.react` in `package.json`. `
 
 Node majors are explicit in the compatibility matrix because a minimum version in `engines.node` does not imply which majors to test.
 
+The project runtime is declared once, in `.nvmrc`. Every job that runs on a single Node version reads it through `node-version-file`: Prepare compatibility matrix, Quality, Examples, Release tooling, the release and dry-run jobs, Pages, and the React compatibility watcher. They cannot drift apart, and local version managers such as nvm read the same file. Only the compatibility matrix names Node versions. Do not point `node-version-file` at `package.json`: `engines.node` is the range consumers can use, and setup-node resolves a range to the newest matching version cached on the runner, or else the newest it can download, so the runtime would change with runner images instead of with a commit.
+
 The React compatibility watcher checks npm monthly for a newer React major. When one exists, it updates `peerDependencies` and the README compatibility sentence, then opens a pull request to `dev`. It never edits workflow YAML and never changes `devDependencies`, so local development stays on the current baseline while the matrix exercises the candidate.
 
 ## Supply-Chain Audits
@@ -72,14 +75,20 @@ The React compatibility watcher checks npm monthly for a newer React major. When
 Quality runs three distinct steps:
 
 - **Report dependency vulnerabilities** runs `pnpm audit` and never blocks. When it finds advisories or errors, it adds a warning annotation and a run summary entry.
-- **Check fixable dependency vulnerabilities** runs `pnpm audit --ignore-unfixable` and blocks. Advisories with an available resolution and audit errors fail verification; advisories without a resolution do not.
-- **Verify dependency signatures** runs `npm audit signatures` and blocks.
+- **Check fixable dependency vulnerabilities** runs `pnpm audit --ignore-unfixable` and blocks. Advisories with an available resolution and audit errors fail verification; advisories without a resolution do not. This needs pnpm 12.16.0 or later: earlier versions always exit 0, so the step could never fail.
+- **Verify dependency signatures** runs `npm audit signatures` and blocks. Registry transport faults (`FETCH_ERROR`, an invalid JSON response, `ECONNRESET`, `ETIMEDOUT`, `EAI_AGAIN`) are retried up to three attempts, 15 and 30 seconds apart, each with a warning annotation. Any other failure, including an invalid signature or attestation, fails on the first attempt.
 
 Vulnerability auditing and signature verification are separate concerns. Do not merge them or rename one to describe the other.
 
 Unfixable advisories still require review for exposure and possible mitigation, dependency removal, or replacement. Passing verification is not evidence that the dependency graph has no known vulnerabilities.
 
-Transitive advisories that have no direct upgrade path are pinned through `overrides` in `pnpm-workspace.yaml`.
+Resolve a transitive advisory with the first option that works:
+
+1. Refresh the lockfile within the existing ranges with `pnpm audit --fix=update`. It also raises every direct dependency's `package.json` range to its locked version. That is a separate change, so revert it together with the matching `specifier` lines in `pnpm-lock.yaml`.
+2. When no allowed range reaches a patched version, add a security floor to `overrides` in `pnpm-workspace.yaml`: a patched minimum such as `^7.30.1`, never an exact pin, with a comment naming the advisories and when to remove the floor. Exact pins freeze a version, so later advisories against it stay unfixed.
+3. When no compatible fix exists, add the advisory ID to `audit.ignore` in `pnpm-workspace.yaml`, with a comment giving the exposure and the removal condition. Each entry is an accepted risk.
+
+Run locally, `pnpm audit --ignore-unfixable` also adds the advisories it skips to `audit.ignore`. Review that edit rather than committing it as is.
 
 ## Dependency Automation
 
@@ -98,6 +107,15 @@ Compatibility holds live in two places and mean different things:
 - `pnpm-workspace.yaml` lists package names under `update.ignoreDeps`. These entries have no version granularity and apply only to a bare `pnpm update`.
 
 Dependabot reads `.github/dependabot.yml` from the default branch. Changes to grouping take effect only after they land there.
+
+### Release Age
+
+Newly published versions wait before they can enter the lockfile:
+
+- Dependabot `cooldown` delays version updates. npm updates wait 3 days by default: 7 for majors, 3 for minors, and 2 for patches. GitHub Actions updates wait 3 days. A cooldown covers only the dependency being updated, and never security updates.
+- `minimumReleaseAge: 2880` in `pnpm-workspace.yaml` requires every resolved version, including transitive ones, to be at least 2 days old, matching the shortest cooldown. Because it is set explicitly, pnpm enforces it strictly: when no old-enough version satisfies a range, installation fails instead of falling back to a newer one.
+
+An exception goes in `minimumReleaseAgeExclude` as an exact version, with a comment giving the reason (typically a security fix that cannot wait). Never exclude a package by name alone.
 
 ### Promotion To `main`
 

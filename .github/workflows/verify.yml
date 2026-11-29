@@ -23,7 +23,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v7
         with:
-          node-version: 24
+          node-version-file: .nvmrc
 
       - name: Prepare React matrix
         id: react
@@ -59,7 +59,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v7
         with:
-          node-version: 24
+          node-version-file: .nvmrc
           cache: pnpm
           cache-dependency-path: pnpm-lock.yaml
 
@@ -80,7 +80,35 @@ jobs:
         run: pnpm audit --ignore-unfixable
 
       - name: Verify dependency signatures
-        run: npm audit signatures
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          # Retry registry transport faults only. Any other failure, including an invalid
+          # signature or attestation, fails on the first attempt.
+          transient='FETCH_ERROR|invalid json response body|ECONNRESET|ETIMEDOUT|EAI_AGAIN'
+          max_attempts=3
+
+          for attempt in $(seq 1 "$max_attempts"); do
+            echo "Attempt $attempt of $max_attempts"
+            if output="$(npm audit signatures 2>&1)"; then
+              printf '%s\n' "$output"
+              exit 0
+            fi
+            printf '%s\n' "$output"
+
+            if ! grep -Eq "$transient" <<< "$output"; then
+              exit 1
+            fi
+            if [ "$attempt" -eq "$max_attempts" ]; then
+              echo "::error::Signature verification hit registry fetch errors on all $max_attempts attempts."
+              exit 1
+            fi
+
+            delay=$((15 * attempt))
+            echo "::warning::Signature verification attempt $attempt hit a registry fetch error. Retrying in ${delay}s."
+            sleep "$delay"
+          done
 
       - name: Check formatting
         run: pnpm run format:check
@@ -106,7 +134,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v7
         with:
-          node-version: 24
+          node-version-file: .nvmrc
           cache: pnpm
           cache-dependency-path: pnpm-lock.yaml
 
@@ -130,6 +158,7 @@ jobs:
         node:
           - '22'
           - '24'
+          - '26'
         react: ${{ fromJSON(needs.prepare.outputs.react) }}
 
     steps:
@@ -178,6 +207,36 @@ jobs:
             exit 1
           fi
 
+  release-tooling:
+    name: Release tooling
+    needs: quality
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Enable Corepack
+        run: corepack enable
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+          cache-dependency-path: pnpm-lock.yaml
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      # semantic-release checks its Node engine range before parsing arguments, so this fails
+      # when the release runtime is too old for the locked release tooling.
+      - name: Check release tooling on the release runtime
+        run: pnpm exec semantic-release --version
+
   verification:
     name: Verification
     if: ${{ always() }}
@@ -186,6 +245,7 @@ jobs:
       - quality
       - compatibility
       - examples
+      - release-tooling
     runs-on: ubuntu-latest
     timeout-minutes: 5
 
@@ -196,13 +256,15 @@ jobs:
           QUALITY_RESULT: ${{ needs.quality.result }}
           COMPATIBILITY_RESULT: ${{ needs.compatibility.result }}
           EXAMPLES_RESULT: ${{ needs.examples.result }}
+          RELEASE_TOOLING_RESULT: ${{ needs.release-tooling.result }}
         run: |
           failed=0
           for result in \
             "prepare=$PREPARE_RESULT" \
             "quality=$QUALITY_RESULT" \
             "compatibility=$COMPATIBILITY_RESULT" \
-            "examples=$EXAMPLES_RESULT"; do
+            "examples=$EXAMPLES_RESULT" \
+            "release-tooling=$RELEASE_TOOLING_RESULT"; do
             if [[ "${result#*=}" != "success" ]]; then
               echo "Required job did not succeed: $result" >&2
               failed=1
