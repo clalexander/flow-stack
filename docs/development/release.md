@@ -35,7 +35,7 @@ It is guidance for a future pre-1.0 project, not Flow Stack policy. Do not uncom
 
 The release path depends on external configuration that lives outside this repository:
 
-- A GitHub App installed on this repository, exposed as the Actions variable `RELEASE_AUTOMATION_APP_ID` and the secret `RELEASE_AUTOMATION_PRIVATE_KEY`.
+- A GitHub App installed on this repository, exposed as the Actions variable `RELEASE_AUTOMATION_CLIENT_ID` (the App's Client ID, which is not a secret) and the secret `RELEASE_AUTOMATION_PRIVATE_KEY`.
 - A protected `npm` environment restricted to `main`, with a required reviewer and no environment secrets.
 - An npm trusted publisher for this repository, workflow `release.yml`, and environment `npm`.
 
@@ -99,7 +99,7 @@ Unpublishing breaks consumers and lockfiles.
 
 1. Generate a new private key in the App settings.
 2. Replace the `RELEASE_AUTOMATION_PRIVATE_KEY` secret.
-3. Confirm an automated pull request or a dry run still authenticates.
+3. Confirm the next run that creates an App token succeeds: a release, a dependency release pull request, or a React compatibility pull request. A dry run does not create one.
 4. Delete the old key.
 
 Record the owner and rotation date in maintainer records, not in this repository.

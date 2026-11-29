@@ -2,11 +2,11 @@
 
 > Status: IN PROGRESS
 >
-> Plan version: 2.0
+> Plan version: 2.1
 >
-> Revision: 7
+> Revision: 8
 >
-> Last updated: 2026-11-27
+> Last updated: 2026-11-28
 >
 > Repository/workspace: `clalexander/flow-stack`
 >
@@ -102,7 +102,7 @@ Every documented CI guarantee is enforced by configuration and proven by an obse
 | Phase | Conceptual Boundary                   | Test Scope                   | Dependencies   | Risk   | Status      | Stage A        | Stage B        | Stage C     | Backlog Progress | Authorization       | Acceptance          |
 | ----- | ------------------------------------- | ---------------------------- | -------------- | ------ | ----------- | -------------- | -------------- | ----------- | ---------------- | ------------------- | ------------------- |
 | 1     | Supply-chain gates                    | NONE (CI run evidence)       | None           | Medium | COMPLETE    | NOT APPLICABLE | NOT APPLICABLE | COMPLETE    | 6 / 6 complete   | Received 2026-11-24 | Received 2026-11-25 |
-| 2     | Release runtime and automation        | NONE (CI run evidence)       | Phase 1        | Medium | IN PROGRESS | NOT APPLICABLE | NOT APPLICABLE | IN PROGRESS | 3 / 6 complete   | Received 2026-11-25 | Not received        |
+| 2     | Release runtime and automation        | NONE (CI run evidence)       | Phase 1        | Medium | IN PROGRESS | NOT APPLICABLE | NOT APPLICABLE | IN PROGRESS | 4 / 6 complete   | Received 2026-11-25 | Not received        |
 | 3     | Documentation alignment and promotion | NONE                         | Phases 1-2     | Low    | NOT STARTED | NOT APPLICABLE | NOT APPLICABLE | NOT STARTED | 0 / 3 complete   | Not received        | Not received        |
 | 4     | Enforcement and controlled acceptance | NONE (controlled rule tests) | Phase 3; Q-001 | High   | NOT STARTED | NOT APPLICABLE | NOT APPLICABLE | NOT STARTED | 0 / 5 complete   | Not received        | Not received        |
 
@@ -230,7 +230,7 @@ Stages A and B do not apply: the phases change configuration and workflows, not 
 5. `release.yml` pins the release jobs to Node 26 (#88). `verify.yml` never runs semantic-release.
 6. Ruleset 15083639 (`Default`, on `main` and `dev`) has only `deletion` and `non_fast_forward`. There is no classic branch protection.
 7. The `npm` environment has a branch policy and no required reviewers.
-8. `actions/create-github-app-token` warns that `app-id` is deprecated in favor of `client-id` (Release run 45437539999). The input appears in `release.yml` (2 jobs) and `dependency-release.yml` (2 jobs).
+8. `actions/create-github-app-token` warns that `app-id` is deprecated in favor of `client-id` (Release run 45437539999). The input appears in `release.yml` (2 jobs), `dependency-release.yml` (2 jobs), and `react-major-support.yml` (1 job; missed until revision 8).
 9. `npm audit signatures` failed 3 of 3 attempts with `FETCH_ERROR` (an `OK` body) for `typescript-eslint@8.72.2` (run 45434726387), with no retry.
 10. Single-runtime jobs hard-code `node-version: 24`: `verify.yml` (prepare, Quality, Examples), `pages.yml`, and `react-major-support.yml`.
 
@@ -415,7 +415,7 @@ PR verification catches release-runtime breakage. Release runs need one approval
 ### Status and Gate
 
 - Status: IN PROGRESS. Start authorized 2026-11-25. Each PR merges only after maintainer review (PR-007).
-- Prerequisite for P2-T004: the maintainer creates the Actions variable `RELEASE_AUTOMATION_CLIENT_ID` (the App's Client ID; not a secret).
+- Prerequisite for P2-T004: the maintainer creates the Actions variable `RELEASE_AUTOMATION_CLIENT_ID` (the App's Client ID; not a secret). Created 2026-11-28.
 - Mandatory stop: request Phase 3 authorization.
 
 ### Phase Task Backlog
@@ -425,9 +425,9 @@ PR verification catches release-runtime breakage. Release runs need one approval
 | P2-T001 | `.nvmrc` (`26`; renamed from `.github/release-node-version` per DEC-015); release jobs use `node-version-file`; `Release tooling` job in `verify.yml` added to the aggregate's `needs` and result loop | FR-006, FR-007 | Phase 1         | PR 2a `ci: verify release tooling on the release runtime` | Red run with the file set to `24`, then green                                                                      | COMPLETE (#94; red run 45642918602, green run 45660323743) |
 | P2-T002 | Skip the release job for `chore(release): ` pushes (DEC-009)                                                                                                                                           | FR-009         | P2-T001         | PR 2a                                                     | Review; CASE-010 in Phase 4                                                                                        | COMPLETE (#94)                                             |
 | P2-T003 | Add Node `'26'` to the matrix                                                                                                                                                                          | FR-008         | Phase 1         | PR 2b `ci: test node 26`                                  | Green matrix                                                                                                       | COMPLETE (#95; green run 46012513320)                      |
-| P2-T004 | `client-id` in 4 token steps                                                                                                                                                                           | FR-010         | Variable exists | PR 2c `ci: authenticate app tokens with client-id`        | Token steps succeed in Phase 3 runs                                                                                | NOT STARTED                                                |
+| P2-T004 | `client-id` in 5 token steps: `release.yml` (2), `dependency-release.yml` (2), `react-major-support.yml` (1)                                                                                           | FR-010         | Variable exists | PR 2c `ci: authenticate app tokens with client-id`        | Release token steps succeed in the Phase 3 runs; the dependency release and React watcher steps at their next runs | IN PROGRESS (PR 2c)                                        |
 | P2-T005 | Update `ci.md` (verification contract, matrix, runtime source), `release.md` (prerequisites, release-commit skip), and `docs/development/README.md` (Node toolchain) in the same PRs                   | PR-004         | Each task       | Docs diffs                                                | Review                                                                                                             | IN PROGRESS                                                |
-| P2-T006 | Prepare, Quality, and Examples in `verify.yml`, `pages.yml`, and `react-major-support.yml` read `.nvmrc` through `node-version-file`                                                                   | FR-011         | P2-T003         | PR 2d `ci: use .nvmrc for single-runtime jobs`            | Green verification; `node-version:` remains only in the matrix; the Pages run after the Phase 3 promotion succeeds | IN PROGRESS (PR 2d)                                        |
+| P2-T006 | Prepare, Quality, and Examples in `verify.yml`, `pages.yml`, and `react-major-support.yml` read `.nvmrc` through `node-version-file`                                                                   | FR-011         | P2-T003         | PR 2d `ci: use .nvmrc for single-runtime jobs`            | Green verification; `node-version:` remains only in the matrix; the Pages run after the Phase 3 promotion succeeds | COMPLETE (#96; green run 46016238682)                      |
 
 File allowlist: `.nvmrc` (replaces `.github/release-node-version`), `.github/workflows/verify.yml`, `.github/workflows/release.yml`, `.github/workflows/dependency-release.yml`, `.github/workflows/pages.yml`, `.github/workflows/react-major-support.yml`, `docs/development/README.md`, `docs/development/ci.md`, `docs/development/release.md`, this plan.
 
@@ -502,3 +502,4 @@ Every phase is accepted. AC-001 to AC-006 are evidenced. DISC-001 to DISC-005 ar
 | 5        | 2.0          | 2026-11-25 | IN PROGRESS | DEC-015 (maintainer option B): `.nvmrc` replaces `.github/release-node-version` in PR 2a; FR-011 and P2-T006 move the other single-runtime jobs to it; the Phase 2 allowlist adds `pages.yml`, `react-major-support.yml`, and `docs/development/README.md` | Maintainer direction                          |
 | 6        | 2.0          | 2026-11-27 | IN PROGRESS | P2-T001 and P2-T002 done (#94; red run 45642918602, green run 45660323743); P2-T003 started (PR 2b), with the README matrix sentence and the `ci.md` setup-node resolution wording under P2-T005                                                           | Implementation evidence                       |
 | 7        | 2.0          | 2026-11-27 | IN PROGRESS | P2-T003 done (#95; green run 46012513320); P2-T006 started (PR 2d), with the `ci.md` and README runtime-source wording under P2-T005                                                                                                                       | Implementation evidence                       |
+| 8        | 2.1          | 2026-11-28 | IN PROGRESS | P2-T006 done (#96; green run 46016238682); `RELEASE_AUTOMATION_CLIENT_ID` created; P2-T004 started (PR 2c) and corrected from 4 to 5 token steps (`react-major-support.yml`); `release.md` App prerequisites and key-rotation check under P2-T005          | Implementation evidence                       |
