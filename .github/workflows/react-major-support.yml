@@ -44,7 +44,7 @@ jobs:
         if: ${{ steps.update.outputs.changed == 'true' }}
         uses: actions/create-github-app-token@v3
         with:
-          app-id: ${{ vars.RELEASE_AUTOMATION_APP_ID }}
+          client-id: ${{ vars.RELEASE_AUTOMATION_CLIENT_ID }}
           private-key: ${{ secrets.RELEASE_AUTOMATION_PRIVATE_KEY }}
           permission-contents: write
           permission-pull-requests: write
