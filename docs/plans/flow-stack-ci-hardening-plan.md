@@ -2,9 +2,9 @@
 
 > Status: IN PROGRESS
 >
-> Plan version: 2.1
+> Plan version: 2.2
 >
-> Revision: 8
+> Revision: 9
 >
 > Last updated: 2026-11-28
 >
@@ -99,12 +99,12 @@ Every documented CI guarantee is enforced by configuration and proven by an obse
 
 ## Phase Summary
 
-| Phase | Conceptual Boundary                   | Test Scope                   | Dependencies   | Risk   | Status      | Stage A        | Stage B        | Stage C     | Backlog Progress | Authorization       | Acceptance          |
-| ----- | ------------------------------------- | ---------------------------- | -------------- | ------ | ----------- | -------------- | -------------- | ----------- | ---------------- | ------------------- | ------------------- |
-| 1     | Supply-chain gates                    | NONE (CI run evidence)       | None           | Medium | COMPLETE    | NOT APPLICABLE | NOT APPLICABLE | COMPLETE    | 6 / 6 complete   | Received 2026-11-24 | Received 2026-11-25 |
-| 2     | Release runtime and automation        | NONE (CI run evidence)       | Phase 1        | Medium | IN PROGRESS | NOT APPLICABLE | NOT APPLICABLE | IN PROGRESS | 4 / 6 complete   | Received 2026-11-25 | Not received        |
-| 3     | Documentation alignment and promotion | NONE                         | Phases 1-2     | Low    | NOT STARTED | NOT APPLICABLE | NOT APPLICABLE | NOT STARTED | 0 / 3 complete   | Not received        | Not received        |
-| 4     | Enforcement and controlled acceptance | NONE (controlled rule tests) | Phase 3; Q-001 | High   | NOT STARTED | NOT APPLICABLE | NOT APPLICABLE | NOT STARTED | 0 / 5 complete   | Not received        | Not received        |
+| Phase | Conceptual Boundary                   | Test Scope                   | Dependencies   | Risk   | Status              | Stage A        | Stage B        | Stage C     | Backlog Progress | Authorization       | Acceptance          |
+| ----- | ------------------------------------- | ---------------------------- | -------------- | ------ | ------------------- | -------------- | -------------- | ----------- | ---------------- | ------------------- | ------------------- |
+| 1     | Supply-chain gates                    | NONE (CI run evidence)       | None           | Medium | COMPLETE            | NOT APPLICABLE | NOT APPLICABLE | COMPLETE    | 6 / 6 complete   | Received 2026-11-24 | Received 2026-11-25 |
+| 2     | Release runtime and automation        | NONE (CI run evidence)       | Phase 1        | Medium | AWAITING ACCEPTANCE | NOT APPLICABLE | NOT APPLICABLE | COMPLETE    | 6 / 6 complete   | Received 2026-11-25 | Not received        |
+| 3     | Documentation alignment and promotion | NONE                         | Phases 1-2     | Low    | NOT STARTED         | NOT APPLICABLE | NOT APPLICABLE | NOT STARTED | 0 / 3 complete   | Not received        | Not received        |
+| 4     | Enforcement and controlled acceptance | NONE (controlled rule tests) | Phase 3; Q-001 | High   | NOT STARTED         | NOT APPLICABLE | NOT APPLICABLE | NOT STARTED | 0 / 6 complete   | Not received        | Not received        |
 
 Stages A and B do not apply: the phases change configuration and workflows, not types or tested code.
 
@@ -414,7 +414,7 @@ PR verification catches release-runtime breakage. Release runs need one approval
 
 ### Status and Gate
 
-- Status: IN PROGRESS. Start authorized 2026-11-25. Each PR merges only after maintainer review (PR-007).
+- Status: AWAITING ACCEPTANCE. Start authorized 2026-11-25; all PRs merged 2026-11-28. Each PR merged only after maintainer review (PR-007).
 - Prerequisite for P2-T004: the maintainer creates the Actions variable `RELEASE_AUTOMATION_CLIENT_ID` (the App's Client ID; not a secret). Created 2026-11-28.
 - Mandatory stop: request Phase 3 authorization.
 
@@ -425,11 +425,28 @@ PR verification catches release-runtime breakage. Release runs need one approval
 | P2-T001 | `.nvmrc` (`26`; renamed from `.github/release-node-version` per DEC-015); release jobs use `node-version-file`; `Release tooling` job in `verify.yml` added to the aggregate's `needs` and result loop | FR-006, FR-007 | Phase 1         | PR 2a `ci: verify release tooling on the release runtime` | Red run with the file set to `24`, then green                                                                      | COMPLETE (#94; red run 45642918602, green run 45660323743) |
 | P2-T002 | Skip the release job for `chore(release): ` pushes (DEC-009)                                                                                                                                           | FR-009         | P2-T001         | PR 2a                                                     | Review; CASE-010 in Phase 4                                                                                        | COMPLETE (#94)                                             |
 | P2-T003 | Add Node `'26'` to the matrix                                                                                                                                                                          | FR-008         | Phase 1         | PR 2b `ci: test node 26`                                  | Green matrix                                                                                                       | COMPLETE (#95; green run 46012513320)                      |
-| P2-T004 | `client-id` in 5 token steps: `release.yml` (2), `dependency-release.yml` (2), `react-major-support.yml` (1)                                                                                           | FR-010         | Variable exists | PR 2c `ci: authenticate app tokens with client-id`        | Release token steps succeed in the Phase 3 runs; the dependency release and React watcher steps at their next runs | IN PROGRESS (PR 2c)                                        |
-| P2-T005 | Update `ci.md` (verification contract, matrix, runtime source), `release.md` (prerequisites, release-commit skip), and `docs/development/README.md` (Node toolchain) in the same PRs                   | PR-004         | Each task       | Docs diffs                                                | Review                                                                                                             | IN PROGRESS                                                |
+| P2-T004 | `client-id` in 5 token steps: `release.yml` (2), `dependency-release.yml` (2), `react-major-support.yml` (1)                                                                                           | FR-010         | Variable exists | PR 2c `ci: authenticate app tokens with client-id`        | Release token steps succeed in the Phase 3 runs; the dependency release and React watcher steps at their next runs | COMPLETE (#97; tokens verified in P3-T002)                 |
+| P2-T005 | Update `ci.md` (verification contract, matrix, runtime source), `release.md` (prerequisites, release-commit skip), and `docs/development/README.md` (Node toolchain) in the same PRs                   | PR-004         | Each task       | Docs diffs                                                | Review                                                                                                             | COMPLETE (#94 to #97)                                      |
 | P2-T006 | Prepare, Quality, and Examples in `verify.yml`, `pages.yml`, and `react-major-support.yml` read `.nvmrc` through `node-version-file`                                                                   | FR-011         | P2-T003         | PR 2d `ci: use .nvmrc for single-runtime jobs`            | Green verification; `node-version:` remains only in the matrix; the Pages run after the Phase 3 promotion succeeds | COMPLETE (#96; green run 46016238682)                      |
 
 File allowlist: `.nvmrc` (replaces `.github/release-node-version`), `.github/workflows/verify.yml`, `.github/workflows/release.yml`, `.github/workflows/dependency-release.yml`, `.github/workflows/pages.yml`, `.github/workflows/react-major-support.yml`, `docs/development/README.md`, `docs/development/ci.md`, `docs/development/release.md`, this plan.
+
+### Closeout
+
+All Phase 2 PRs merged by 2026-11-28. Awaiting maintainer acceptance.
+
+| PR                                                      | Merge Commit | Evidence                                                                                                                       |
+| ------------------------------------------------------- | ------------ | ------------------------------------------------------------------------------------------------------------------------------ |
+| #94 `ci: verify release tooling on the release runtime` | `d4c778f`    | Red run 45642918602 (CASE-009: `Release tooling` and `Verification` fail with the runtime file at `24`); green run 45660323743 |
+| #95 `ci: test node 26`                                  | `8901411`    | Green run 46012513320 (Node 26 with React 18 and 19)                                                                           |
+| #96 `ci: use .nvmrc for single-runtime jobs`            | `5533c45`    | Green run 46016238682; Prepare, Quality, and Examples log `Resolved .nvmrc as 26`                                              |
+| #97 `ci: authenticate app tokens with client-id`        | `30c4c70`    | Green run 46215844283; no token step runs on pull requests                                                                     |
+
+- AC-003 is met (red run 45642918602, then green run 45660323743).
+- FR-008 is met (#95). FR-011 is met: the only `node-version:` input is `${{ matrix.node }}`.
+- FR-010 is merged. The release token steps are verified in P3-T002, the dependency release and React watcher steps at their next runs, and P4-T006 then deletes `RELEASE_AUTOMATION_APP_ID`.
+- Open: CASE-010 (the release-commit skip) is observed at the next release (P4-T005). The Pages build first runs on Node 26 after the Phase 3 promotion (P2-T006).
+- Deviations: `.github/release-node-version` became `.nvmrc` within PR 2a (DEC-015, maintainer option B), which added P2-T006. P2-T004 was corrected from 4 token steps to 5 (revision 8).
 
 ## Phase 3: Documentation Alignment and Promotion
 
@@ -447,13 +464,14 @@ Mandatory stop: request Phase 4 authorization.
 
 Repository settings, applied by the maintainer, or by the agent through `gh api` with approval for each change.
 
-| Task ID | Task                                                                                                                                                                                               | Requirements           | Verification            | Status      |
-| ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------- | ----------------------- | ----------- |
-| P4-T001 | Rulesets on `main` and `dev`: require PR (0 approvals), required checks `Verification` and `Validate PR title`, block force-push and deletion, linear history per Q-001, App bypass on `main` only | SR-001, SR-002         | Ruleset export          | NOT STARTED |
-| P4-T002 | `npm` environment: maintainer as required reviewer, prevent-self-review off, `main` only                                                                                                           | SR-003                 | Environment export      | NOT STARTED |
-| P4-T003 | Controlled tests: direct push to `dev` rejected; merge with failing checks rejected; a promotion PR with skipped `Validate PR title` mergeable (ASM-003); no App bypass on `dev`                   | SR-001, SR-002         | Recorded outcomes       | NOT STARTED |
-| P4-T004 | Clean up branches, each with approval: `release/dependencies-82`, stale remote branches, local tag `v2.4.1`                                                                                        | —                      | Branch list             | NOT STARTED |
-| P4-T005 | Controlled release acceptance at the next releasing change: the reviewer prompt appears (CASE-011), the App bypass pushes the release commit, CASE-010 skips, provenance is present                | SR-002, SR-003, FR-009 | Run IDs; npm provenance | NOT STARTED |
+| Task ID | Task                                                                                                                                                                                               | Requirements           | Verification                          | Status      |
+| ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------- | ------------------------------------- | ----------- |
+| P4-T001 | Rulesets on `main` and `dev`: require PR (0 approvals), required checks `Verification` and `Validate PR title`, block force-push and deletion, linear history per Q-001, App bypass on `main` only | SR-001, SR-002         | Ruleset export                        | NOT STARTED |
+| P4-T002 | `npm` environment: maintainer as required reviewer, prevent-self-review off, `main` only                                                                                                           | SR-003                 | Environment export                    | NOT STARTED |
+| P4-T003 | Controlled tests: direct push to `dev` rejected; merge with failing checks rejected; a promotion PR with skipped `Validate PR title` mergeable (ASM-003); no App bypass on `dev`                   | SR-001, SR-002         | Recorded outcomes                     | NOT STARTED |
+| P4-T004 | Clean up branches, each with approval: `release/dependencies-82`, stale remote branches, local tag `v2.4.1`                                                                                        | —                      | Branch list                           | NOT STARTED |
+| P4-T005 | Controlled release acceptance at the next releasing change: the reviewer prompt appears (CASE-011), the App bypass pushes the release commit, CASE-010 skips, provenance is present                | SR-002, SR-003, FR-009 | Run IDs; npm provenance               | NOT STARTED |
+| P4-T006 | Delete the Actions variable `RELEASE_AUTOMATION_APP_ID`, with approval, after the release token steps succeed with `client-id` in P3-T002 (DEC-013)                                                | FR-010                 | `gh variable list` no longer lists it | NOT STARTED |
 
 ## Cross-Phase Drift Guards
 
@@ -493,13 +511,14 @@ Every phase is accepted. AC-001 to AC-006 are evidenced. DISC-001 to DISC-005 ar
 
 ## Appendix: Revision Log
 
-| Revision | Plan Version | Date       | Status      | Summary                                                                                                                                                                                                                                                    | Author/Source                                 |
-| -------- | ------------ | ---------- | ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------- |
-| 1        | 1.0          | 2026-11-24 | IN PROGRESS | Initial plan from the #87 release findings; D1, D2, D4, D5 recorded; Phase 1 authorized                                                                                                                                                                    | Maintainer direction; agent                   |
-| 2        | 1.1          | 2026-11-24 | IN PROGRESS | P1-T001 to P1-T003 done (#91; red run 45471207852); step 1.2 refresh command corrected for pnpm 12.22.0, including its `package.json` side effect                                                                                                          | Implementation evidence                       |
-| 3        | 1.1          | 2026-11-25 | IN PROGRESS | P1-T004 done (#92; red run 45471207852, green run 45637810393); P1-T005 in progress                                                                                                                                                                        | Implementation evidence                       |
-| 4        | 1.2          | 2026-11-25 | IN PROGRESS | Phase 1 accepted with closeout evidence; Q-002 answered (NONE); PR-007 added; Phase 2 authorized and started (PR 2a; CASE-009 red run 45642918602)                                                                                                         | Maintainer direction; implementation evidence |
-| 5        | 2.0          | 2026-11-25 | IN PROGRESS | DEC-015 (maintainer option B): `.nvmrc` replaces `.github/release-node-version` in PR 2a; FR-011 and P2-T006 move the other single-runtime jobs to it; the Phase 2 allowlist adds `pages.yml`, `react-major-support.yml`, and `docs/development/README.md` | Maintainer direction                          |
-| 6        | 2.0          | 2026-11-27 | IN PROGRESS | P2-T001 and P2-T002 done (#94; red run 45642918602, green run 45660323743); P2-T003 started (PR 2b), with the README matrix sentence and the `ci.md` setup-node resolution wording under P2-T005                                                           | Implementation evidence                       |
-| 7        | 2.0          | 2026-11-27 | IN PROGRESS | P2-T003 done (#95; green run 46012513320); P2-T006 started (PR 2d), with the `ci.md` and README runtime-source wording under P2-T005                                                                                                                       | Implementation evidence                       |
-| 8        | 2.1          | 2026-11-28 | IN PROGRESS | P2-T006 done (#96; green run 46016238682); `RELEASE_AUTOMATION_CLIENT_ID` created; P2-T004 started (PR 2c) and corrected from 4 to 5 token steps (`react-major-support.yml`); `release.md` App prerequisites and key-rotation check under P2-T005          | Implementation evidence                       |
+| Revision | Plan Version | Date       | Status              | Summary                                                                                                                                                                                                                                                    | Author/Source                                 |
+| -------- | ------------ | ---------- | ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------- |
+| 1        | 1.0          | 2026-11-24 | IN PROGRESS         | Initial plan from the #87 release findings; D1, D2, D4, D5 recorded; Phase 1 authorized                                                                                                                                                                    | Maintainer direction; agent                   |
+| 2        | 1.1          | 2026-11-24 | IN PROGRESS         | P1-T001 to P1-T003 done (#91; red run 45471207852); step 1.2 refresh command corrected for pnpm 12.22.0, including its `package.json` side effect                                                                                                          | Implementation evidence                       |
+| 3        | 1.1          | 2026-11-25 | IN PROGRESS         | P1-T004 done (#92; red run 45471207852, green run 45637810393); P1-T005 in progress                                                                                                                                                                        | Implementation evidence                       |
+| 4        | 1.2          | 2026-11-25 | IN PROGRESS         | Phase 1 accepted with closeout evidence; Q-002 answered (NONE); PR-007 added; Phase 2 authorized and started (PR 2a; CASE-009 red run 45642918602)                                                                                                         | Maintainer direction; implementation evidence |
+| 5        | 2.0          | 2026-11-25 | IN PROGRESS         | DEC-015 (maintainer option B): `.nvmrc` replaces `.github/release-node-version` in PR 2a; FR-011 and P2-T006 move the other single-runtime jobs to it; the Phase 2 allowlist adds `pages.yml`, `react-major-support.yml`, and `docs/development/README.md` | Maintainer direction                          |
+| 6        | 2.0          | 2026-11-27 | IN PROGRESS         | P2-T001 and P2-T002 done (#94; red run 45642918602, green run 45660323743); P2-T003 started (PR 2b), with the README matrix sentence and the `ci.md` setup-node resolution wording under P2-T005                                                           | Implementation evidence                       |
+| 7        | 2.0          | 2026-11-27 | IN PROGRESS         | P2-T003 done (#95; green run 46012513320); P2-T006 started (PR 2d), with the `ci.md` and README runtime-source wording under P2-T005                                                                                                                       | Implementation evidence                       |
+| 8        | 2.1          | 2026-11-28 | IN PROGRESS         | P2-T006 done (#96; green run 46016238682); `RELEASE_AUTOMATION_CLIENT_ID` created; P2-T004 started (PR 2c) and corrected from 4 to 5 token steps (`react-major-support.yml`); `release.md` App prerequisites and key-rotation check under P2-T005          | Implementation evidence                       |
+| 9        | 2.2          | 2026-11-28 | AWAITING ACCEPTANCE | P2-T004 and P2-T005 done (#97); Phase 2 closeout recorded; P4-T006 added (maintainer direction) to delete `RELEASE_AUTOMATION_APP_ID` once `client-id` is verified (DEC-013)                                                                               | Maintainer direction; implementation evidence |
