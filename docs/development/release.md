@@ -42,6 +42,8 @@ It is guidance for a future pre-1.0 project, not Flow Stack policy. Do not uncom
 
 Squashing a promotion or sync pull request replaces its commits with one new commit, so the branches stop sharing history. The release analysis then sees the pull request title instead of the promoted commits, and later promotions and syncs carry the same changes again.
 
+Repository settings back this up: rebase merging is disabled, and a squash merge always takes its subject from the pull request title, even when the pull request has a single commit.
+
 ## Promotion
 
 Changes reach `main` through a pull request from a fixed `release/*` snapshot of `dev`, never from `dev` itself, so commits that land on `dev` during review do not join the promotion.
@@ -68,7 +70,7 @@ Never rebase, reset, or force-push a promotion branch: a rewritten snapshot no l
 The release path depends on external configuration that lives outside this repository:
 
 - A GitHub App installed on this repository, exposed as the Actions variable `RELEASE_AUTOMATION_CLIENT_ID` (the App's Client ID, which is not a secret) and the secret `RELEASE_AUTOMATION_PRIVATE_KEY`.
-- A protected `npm` environment restricted to `main`, with a required reviewer and no environment secrets.
+- A protected `npm` environment restricted to `main`, with the maintainer as required reviewer (self-review allowed) and no environment secrets.
 - An npm trusted publisher for this repository, workflow `release.yml`, and environment `npm`.
 
 No long-lived npm token exists. Publication authenticates through GitHub OIDC. If publishing fails, fix the trusted publisher configuration; do not add a token.
@@ -79,7 +81,7 @@ Setup steps are recorded in the manual configuration runbook of the [CI moderniz
 
 1. A pull request merges to `main`.
 2. `release.yml` runs the reusable verification workflow. Nothing else starts until `Verification` succeeds.
-3. The release job requests the protected `npm` environment and waits for approval.
+3. The release job requests the protected `npm` environment and waits for approval. Every push to `main` except the release commit waits, including promotions that release nothing.
 4. A short-lived App token is minted and passed only to semantic-release, using process-scoped Git authentication.
 5. semantic-release analyzes commits and, when a release is warranted, publishes to npm with provenance, commits the version and changelog, creates the tag, and publishes the GitHub release.
 6. A back-merge pull request from `main` into `dev` is opened so the release commit returns to the integration branch.
@@ -145,6 +147,6 @@ Non-secret evidence worth confirming after any change to the release path:
 - the `npm` environment branch restriction and reviewer setting;
 - the npm trusted publisher repository, workflow, and environment;
 - required checks and bypass actors on `main` and `dev`;
-- that squash merging and merge commits are both enabled;
+- that squash merging and merge commits are enabled, rebase merging is disabled, and squash merges take their subject from the pull request title;
 - the actor and checks on the most recent generated pull request;
 - the provenance attestation on the most recent published version.
