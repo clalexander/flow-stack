@@ -6,7 +6,7 @@ Flow Stack publishes to public npm with semantic-release. Versioning, changelog 
 
 Releases run from `main`. Work integrates through `dev` first.
 
-Because pull requests are squash merged, the pull request title becomes the commit subject on `main`, and that subject determines the release. A careless title changes what ships.
+Work pull requests are squash merged, so the pull request title becomes the commit subject, and that subject determines the release once it reaches `main`. A careless title changes what ships. Promotion and sync pull requests use merge commits instead (see [Merge Methods](#merge-methods)).
 
 ## Release Classification
 
@@ -30,6 +30,38 @@ The repository keeps an inactive release-rule template beside the active rules i
 ```
 
 It is guidance for a future pre-1.0 project, not Flow Stack policy. Do not uncomment it here without a separately reviewed release-policy change.
+
+## Merge Methods
+
+| Pull request                                       | Base   | Merge method | Why                                                                                    |
+| -------------------------------------------------- | ------ | ------------ | -------------------------------------------------------------------------------------- |
+| Work: features, fixes, CI, docs, Dependabot groups | `dev`  | Squash       | The title becomes the one commit subject that semantic-release classifies              |
+| Hotfix                                             | `main` | Squash       | The title is the release subject                                                       |
+| Promotion from a `release/*` snapshot              | `main` | Merge commit | `main` gains the `dev` commits themselves, so each is classified by its own subject    |
+| Sync from `main`                                   | `dev`  | Merge commit | `dev` gains `main`'s merge and release commits unchanged, so `main` is no longer ahead |
+
+Squashing a promotion or sync pull request replaces its commits with one new commit, so the branches stop sharing history. The release analysis then sees the pull request title instead of the promoted commits, and later promotions and syncs carry the same changes again.
+
+## Promotion
+
+Changes reach `main` through a pull request from a fixed `release/*` snapshot of `dev`, never from `dev` itself, so commits that land on `dev` during review do not join the promotion.
+
+- **Dependency groups** promote automatically through `release/dependencies-<number>` ([Promotion To `main`](./ci.md#promotion-to-main)).
+- **Everything else** is promoted manually:
+  1. Create the snapshot at the `dev` commit to release: `git push origin <dev-commit>:refs/heads/release/<topic>`.
+  2. Open a pull request from `release/<topic>` to `main`. It carries every commit on `dev` up to that point, so review the full diff.
+  3. After `Verification` passes, merge it with a merge commit, then delete the branch.
+  4. Merge the sync pull request into `dev` with a merge commit ([Back-Merge](#back-merge)).
+
+### Extending a Promotion
+
+When an open promotion must also carry later `dev` commits, fast-forward its branch, with maintainer approval:
+
+1. Confirm the new commit contains the current snapshot: `git merge-base --is-ancestor <branch-commit> <dev-commit>` exits 0.
+2. Push without force: `git push origin <dev-commit>:refs/heads/<branch>`. Git rejects the push if it is not a fast-forward.
+3. Record the old and new commits in a pull request comment.
+
+Never rebase, reset, or force-push a promotion branch: a rewritten snapshot no longer matches what was reviewed and verified.
 
 ## Prerequisites
 
@@ -113,6 +145,6 @@ Non-secret evidence worth confirming after any change to the release path:
 - the `npm` environment branch restriction and reviewer setting;
 - the npm trusted publisher repository, workflow, and environment;
 - required checks and bypass actors on `main` and `dev`;
-- that squash merging is enabled;
+- that squash merging and merge commits are both enabled;
 - the actor and checks on the most recent generated pull request;
 - the provenance attestation on the most recent published version.
