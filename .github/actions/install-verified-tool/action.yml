@@ -1,0 +1,30 @@
+# Template: shared composite action (.github/actions/install-verified-tool). Copy unchanged.
+# Use when: a job needs a pinned binary that is neither an npm package nor preinstalled on
+# ubuntu-24.04 (actionlint, zizmor, gitleaks).
+# Requires: nothing. The calling job keeps each tool's version and SHA-256 together in its env;
+# Dependabot cannot update them, so change both in one edit.
+name: Install verified tool
+description: >-
+  Download a pinned release archive, verify its SHA-256, and put one binary on PATH.
+
+inputs:
+  name:
+    description: Binary name inside the archive
+    required: true
+  url:
+    description: Release archive URL (.tar.gz or .zip)
+    required: true
+  sha256:
+    description: Expected SHA-256 of the archive
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - name: Install ${{ inputs.name }}
+      shell: bash
+      env:
+        TOOL_NAME: ${{ inputs.name }}
+        TOOL_URL: ${{ inputs.url }}
+        TOOL_SHA256: ${{ inputs.sha256 }}
+      run: bash "$GITHUB_ACTION_PATH/install.sh"

@@ -1,0 +1,50 @@
+# Template: shared composite action (.github/actions/setup-workspace). Copy unchanged.
+# Use when: every job that installs the Node workspace (verify, release, deploy).
+# Requires: package.json "packageManager", .nvmrc, pnpm-lock.yaml. For a private registry, the
+# workflow's env sets the CODEARTIFACT_* values (references/private-registry.md); when
+# CODEARTIFACT_SCOPES is empty, the registry step skips, so one copy serves every repository.
+name: Setup workspace
+description: >-
+  Install the pnpm version from package.json "packageManager", set up Node.js (the .nvmrc runtime
+  unless node-version is given) with a lockfile-keyed pnpm cache, route private scopes to
+  CodeArtifact when the job environment configures them, and run a frozen install without
+  lifecycle scripts.
+
+inputs:
+  node-version:
+    description: Node.js version for matrix cells. Empty uses the .nvmrc runtime.
+    required: false
+    default: ''
+
+runs:
+  using: composite
+  steps:
+    # Reads "packageManager". No Corepack: Node 25 and later do not bundle it.
+    - name: Setup pnpm
+      uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+    - name: Setup Node.js
+      uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      with:
+        node-version: ${{ inputs.node-version }}
+        node-version-file: ${{ inputs.node-version == '' && '.nvmrc' || '' }}
+        cache: pnpm
+        cache-dependency-path: pnpm-lock.yaml
+
+    # Runs only when the workflow sets CODEARTIFACT_SCOPES. The read role's credentials stay
+    # inside the registry action.
+    - name: Authenticate to the private registry
+      if: env.CODEARTIFACT_SCOPES != ''
+      uses: ./.github/actions/setup-codeartifact-registry
+      with:
+        scopes: ${{ env.CODEARTIFACT_SCOPES }}
+        domain: ${{ env.CODEARTIFACT_DOMAIN }}
+        domain-owner: ${{ env.CODEARTIFACT_DOMAIN_OWNER }}
+        repository: ${{ env.CODEARTIFACT_REPOSITORY }}
+        region: ${{ env.CODEARTIFACT_REGION }}
+        role-arn: ${{ env.CODEARTIFACT_READ_ROLE_ARN }}
+
+    # Dependency lifecycle scripts never run in CI; this also skips the root prepare (Husky).
+    - name: Install dependencies
+      shell: bash
+      run: pnpm install --frozen-lockfile --ignore-scripts
