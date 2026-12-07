@@ -45,7 +45,7 @@
     "dist",
     "CHANGELOG.md"
   ],
-  "packageManager": "pnpm@12.22.0",
+  "packageManager": "pnpm@12.23.0",
   "engines": {
     "node": ">=22.12.0"
   },
@@ -54,20 +54,24 @@
     "build": "tsdown",
     "build:examples": "pnpm --filter @flow-stack/example-* build",
     "clean": "rimraf dist",
-    "typecheck": "tsc --noEmit && tsc -p tsconfig.test.json --noEmit",
+    "typecheck": "tsc --noEmit && tsc -p tsconfig.test.json --noEmit && tsc -p tsconfig.scripts.json --noEmit",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
+    "package:pack": "node scripts/check-package.ts contents",
+    "package:lint": "node scripts/check-package.ts lint",
     "test": "vitest run",
     "test:watch": "vitest",
-    "test:coverage": "vitest run --coverage"
+    "test:coverage": "vitest run --coverage",
+    "verify": "pnpm run format:check && pnpm run build && pnpm run lint && pnpm run typecheck && pnpm run package:pack && pnpm run package:lint && pnpm run test"
   },
   "peerDependencies": {
     "react": ">=18 <20",
     "react-dom": ">=18 <20"
   },
   "devDependencies": {
+    "@arethetypeswrong/cli": "^0.18.5",
     "@eslint/js": "^9.39.5",
     "@semantic-release/changelog": "^7.0.0",
     "@semantic-release/git": "^11.0.1",
@@ -87,7 +91,8 @@
     "eslint-plugin-sort-exports": "^0.9.1",
     "globals": "^17.12.0",
     "jsdom": "^31.0.0",
-    "prettier": "^3.9.6",
+    "prettier": "3.10.1",
+    "publint": "^0.3.25",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
     "rimraf": "^6.1.3",
