@@ -10,21 +10,21 @@ Operational documentation for building, verifying, and releasing Flow Stack.
 
 ## Toolchain
 
-- Node: `engines.node` is `>=22.12.0`, and continuous integration verifies Node 22, 24, and 26. `.nvmrc` names Node 26: the runtime of every single-version CI job, including releases, and the recommended local version.
+- Node: `engines.node` is `>=22.12.0`. Continuous integration tests on Node 22, 24, and 26, and loads the packed package on exactly 22.12.0. `.nvmrc` names Node 26: the runtime of every single-version CI job, including releases, and the recommended local version.
 - pnpm: pinned by `packageManager`. Use `corepack enable` rather than installing pnpm globally.
 - `pnpm-lock.yaml` is the authoritative lockfile. An ignored `package-lock.json` may exist locally and is not used.
 
 ## Local Quality Gates
 
-Run the same checks continuous integration runs, in gate order:
+Run the code checks continuous integration runs, in the same order:
 
 ```powershell
-pnpm run build
-pnpm run typecheck
-pnpm test
-pnpm run lint
-pnpm run format:check
+pnpm verify
 ```
+
+It runs `format:check`, `build`, `lint`, `typecheck`, `package:pack`, `package:lint`, and `test`. The package checks inspect the tarball pnpm packs from `dist`, so they run after the build. `pnpm test:coverage` reports coverage against the thresholds in `vitest.config.ts`; CI does not enforce them yet ([#114](https://github.com/clalexander/flow-stack/issues/114)).
+
+`typecheck` covers every TypeScript file: the library (`tsconfig.json`), the tests and test config (`tsconfig.test.json`), and the scripts in `scripts/` and `.github/scripts/` (`tsconfig.scripts.json`). The scripts run directly in Node, so that project allows `.ts` import extensions and only erasable TypeScript syntax.
 
 To apply fixes rather than report them:
 

@@ -4,28 +4,44 @@ Flow Stack has one authoritative verification contract. Pull requests and releas
 
 ## Workflow Topology
 
-| Workflow                  | Trigger                                                                        | Purpose                                                            |
-| ------------------------- | ------------------------------------------------------------------------------ | ------------------------------------------------------------------ |
-| `ci.yml`                  | Pull requests to `main`, `dev`, `release/**`, `hotfix/**`, and manual dispatch | Thin caller that runs verification for unprivileged changes        |
-| `verify.yml`              | `workflow_call` only                                                           | Owns all quality and compatibility checks                          |
-| `pages.yml`               | Pushes to `main` and manual dispatch                                           | Builds and deploys the interactive examples to GitHub Pages        |
-| `release.yml`             | Push to `main`, and manual dispatch                                            | Verifies, then publishes or performs an analysis-only dry run      |
-| `pr-title.yml`            | `pull_request`                                                                 | Validates conventional pull request titles                         |
-| `react-major-support.yml` | Monthly schedule and manual dispatch                                           | Proposes support for a new React major                             |
-| `dependency-release.yml`  | `pull_request_target` on closed pull requests                                  | Promotes merged Dependabot groups and cleans up promotion branches |
+| Workflow                  | Trigger                                                                       | Purpose                                                            |
+| ------------------------- | ----------------------------------------------------------------------------- | ------------------------------------------------------------------ |
+| `ci.yml`                  | Pull requests to any branch, pushes to `dev`, a weekly schedule, and dispatch | Thin caller that runs verification for unprivileged changes        |
+| `verify.yml`              | `workflow_call` only                                                          | Owns all quality and compatibility checks                          |
+| `pages.yml`               | Pushes to `main` and manual dispatch                                          | Builds and deploys the interactive examples to GitHub Pages        |
+| `release.yml`             | Push to `main`, and manual dispatch                                           | Verifies, then publishes or performs an analysis-only dry run      |
+| `pr-title.yml`            | `pull_request`                                                                | Validates conventional pull request titles                         |
+| `react-major-support.yml` | Monthly schedule and manual dispatch                                          | Proposes support for a new React major                             |
+| `dependency-release.yml`  | `pull_request_target` on closed pull requests                                 | Promotes merged Dependabot groups and cleans up promotion branches |
 
-`ci.yml` skips draft pull requests. Marking a draft ready for review starts verification.
+`ci.yml` skips draft pull requests; marking a draft ready for review starts verification. Pushes to `main` are verified by `release.yml`, so `ci.yml` does not run on them and each commit is verified once. The weekly run on the default branch reports advisories published against dependencies that did not change. Only pull request runs are cancelled by a newer run, so every `dev` commit gets a result.
+
+### Workflow Rules
+
+Every workflow follows the same rules, and the `Workflows` job enforces them:
+
+- `permissions: {}` at the workflow level; each job grants only what it uses.
+- Every action is pinned to a full commit SHA with its version in a comment. Dependabot updates the pins in the workflows and in `.github/actions/*`.
+- Jobs run on `ubuntu-24.04` and set `timeout-minutes`.
+- No `${{ }}` expressions inside `run:` scripts; values pass through `env:`.
+- Logic longer than a few lines lives in `.github/scripts/` (shellchecked) rather than inline, except in jobs without a checkout.
+- Every job that installs the workspace uses `.github/actions/setup-workspace`: pnpm from `packageManager` (no Corepack), Node from `.nvmrc` or the matrix, a pnpm cache, and `pnpm install --frozen-lockfile --ignore-scripts`.
+
+The shared actions and scripts (`setup-workspace`, `setup-codeartifact-registry`, `install-verified-tool`, `run-gate.sh`, `require-clean-tree.sh`, `audit-signatures.sh`, `with-git-auth.sh`) and `.github/zizmor.yml` are copies of shared templates. Keep them unchanged, so a diff against the template shows drift. `setup-codeartifact-registry` is unused here: `setup-workspace` skips it because no workflow sets `CODEARTIFACT_SCOPES`.
 
 ## The Verification Contract
 
-`verify.yml` runs five working jobs and one aggregate:
+`verify.yml` runs eight working jobs and one aggregate. Each blocking step runs through `.github/scripts/run-gate.sh`, so a failure adds one error annotation naming the command to run locally, and each Node job ends with a check that it left the working tree clean.
 
-1. **Prepare compatibility matrix** derives the supported React majors from package metadata.
-2. **Quality** installs with a frozen lockfile, reports all dependency advisories, blocks on fixable advisories and signature failures, then checks formatting and lint.
-3. **Examples** installs with a frozen lockfile and builds both Vite example packages.
-4. **Compatibility** runs typecheck, build, and tests across every supported Node and React combination with `fail-fast: false`.
-5. **Release tooling** runs `semantic-release --version` on the release runtime. semantic-release checks its Node engine range first, so a release-tool upgrade that needs a newer runtime fails here instead of at release time.
-6. **Verification** is the stable aggregate. It runs with `if: always()` and succeeds only when every upstream job succeeded, so a failed, cancelled, or unexpectedly skipped job fails the check.
+1. **Prepare compatibility matrix** derives the supported React majors from package metadata (`.github/scripts/react-matrix.ts`).
+2. **Quality** reports all dependency advisories, blocks on fixable advisories and signature failures, then checks formatting, builds, lints, typechecks, and checks the package consumers install: `package:pack` (every declared entry point is packed, and nothing outside `files` is) and `package:lint` (publint and attw against the packed tarball). It uploads the packed tarball for the consumer job.
+3. **Test** runs typecheck, build, and tests across every supported Node major and React major with `fail-fast: false`. Coverage is not enforced yet ([#114](https://github.com/clalexander/flow-stack/issues/114)); when it is, this step runs `pnpm test:coverage`.
+4. **Consumer on the minimum Node version** installs the packed tarball with npm on the exact `engines.node` floor (22.12.0), with React 18 and no development tooling, and imports it. The test tooling needs a newer Node 22, so this job checks the promise consumers rely on.
+5. **Examples** builds both Vite example packages.
+6. **Release tooling** runs `semantic-release --version` on the release runtime. semantic-release checks its Node engine range first, so a release-tool upgrade that needs a newer runtime fails here instead of at release time.
+7. **Workflows** runs shellcheck on the scripts, actionlint on the workflows, and zizmor (online, so pinned SHAs are checked against their repositories) on the workflows and actions. actionlint, zizmor, and gitleaks are downloaded at pinned versions and checked against SHA-256 checksums in `verify.yml`; Dependabot cannot update those, so change a version and its checksum together.
+8. **Secrets** scans the full git history with gitleaks.
+9. **Verification** is the stable aggregate. It runs with `if: always()`, writes a table of job results to the run summary, and succeeds only when every other job succeeded, so a failed, cancelled, or skipped job fails the check.
 
 `Verification` is a naming contract with branch protection. Renaming that job breaks required status checks.
 
@@ -70,7 +86,7 @@ React support is declared once, in `peerDependencies.react` in `package.json`. `
 
 Node majors are explicit in the compatibility matrix because a minimum version in `engines.node` does not imply which majors to test.
 
-The project runtime is declared once, in `.nvmrc`. Every job that runs on a single Node version reads it through `node-version-file`: Prepare compatibility matrix, Quality, Examples, Release tooling, the release and dry-run jobs, Pages, and the React compatibility watcher. They cannot drift apart, and local version managers such as nvm read the same file. Only the compatibility matrix names Node versions. Do not point `node-version-file` at `package.json`: `engines.node` is the range consumers can use, and setup-node resolves a range to the newest matching version cached on the runner, or else the newest it can download, so the runtime would change with runner images instead of with a commit.
+The project runtime is declared once, in `.nvmrc`. Every job that runs on a single Node version reads it, through `setup-workspace` or `node-version-file`: Prepare compatibility matrix, Quality, Examples, Release tooling, the release and dry-run jobs, Pages, and the React compatibility watcher. They cannot drift apart, and local version managers such as nvm read the same file. Only the test matrix and the consumer job's floor name Node versions. Do not point `node-version-file` at `package.json`: `engines.node` is the range consumers can use, and setup-node resolves a range to the newest matching version cached on the runner, or else the newest it can download, so the runtime would change with runner images instead of with a commit.
 
 The React compatibility watcher checks npm monthly for a newer React major. When one exists, it updates `peerDependencies` and the README compatibility sentence, then opens a pull request to `dev`. It never edits workflow YAML and never changes `devDependencies`, so local development stays on the current baseline while the matrix exercises the candidate.
 
@@ -80,7 +96,7 @@ Quality runs three distinct steps:
 
 - **Report dependency vulnerabilities** runs `pnpm audit` and never blocks. When it finds advisories or errors, it adds a warning annotation and a run summary entry.
 - **Check fixable dependency vulnerabilities** runs `pnpm audit --ignore-unfixable` and blocks. Advisories with an available resolution and audit errors fail verification; advisories without a resolution do not. This needs pnpm 12.16.0 or later: earlier versions always exit 0, so the step could never fail.
-- **Verify dependency signatures** runs `npm audit signatures` and blocks. Registry transport faults (`FETCH_ERROR`, an invalid JSON response, `ECONNRESET`, `ETIMEDOUT`, `EAI_AGAIN`) are retried up to three attempts, 15 and 30 seconds apart, each with a warning annotation. Any other failure, including an invalid signature or attestation, fails on the first attempt.
+- **Check dependency signatures** runs `npm audit signatures` through `.github/scripts/audit-signatures.sh` and blocks. Registry faults (transport errors such as `ECONNRESET`, `ETIMEDOUT`, `EAI_AGAIN`, `ECONNREFUSED`, or a 5xx response, and invalid registry responses such as `FETCH_ERROR` or invalid JSON) are retried up to three attempts, 15 and 30 seconds apart, each with a warning annotation. When the last attempt fails on an invalid response, the step prints that response for reporting. Any other failure, including an invalid signature or attestation, fails on the first attempt.
 
 Vulnerability auditing and signature verification are separate concerns. Do not merge them or rename one to describe the other.
 
@@ -139,8 +155,8 @@ Security updates that GitHub cannot fold into a group use per-dependency branche
 
 Automated pull requests are created with a GitHub App installation token, not the default workflow token, so they trigger normal checks. Tokens are minted immediately before the step that needs them and are never persisted by checkout.
 
-`dependency-release.yml` uses `pull_request_target` because it needs merged-event metadata. It never checks out or executes pull request code, and every untrusted event value is passed through the environment rather than interpolated into a shell command.
+`dependency-release.yml` uses `pull_request_target` because it needs merged-event metadata. It never checks out or executes pull request code, and every untrusted event value is passed through the environment rather than interpolated into a shell command. zizmor flags that trigger in every workflow; the ignore comment on it records why it is safe here.
 
 ## Local Equivalents
 
-Verification mirrors commands available locally. See [the development guide](./README.md) for the gate order and the fix commands.
+`pnpm verify` runs the code checks of the Quality and Test jobs in the same order: `format:check`, `build`, `lint`, `typecheck`, `package:pack`, `package:lint`, and `test`. The audits, the examples, and the workflow and secret scans run only in CI. See [the development guide](./README.md) for the fix commands.
