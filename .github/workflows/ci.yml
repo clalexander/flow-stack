@@ -1,27 +1,28 @@
 name: CI
 
 on:
-  workflow_dispatch:
   pull_request:
-    types:
-      - opened
-      - reopened
-      - synchronize
-      - ready_for_review
-    branches:
-      - main
-      - dev
-      - 'release/**'
-      - 'hotfix/**'
-permissions:
-  contents: read
+    types: [opened, reopened, synchronize, ready_for_review]
+  # release.yml verifies pushes to main, so only dev is listed: each commit is verified once.
+  push:
+    branches: [dev]
+  # Weekly run on the default branch: reports advisories published against unchanged dependencies.
+  schedule:
+    - cron: '17 6 * * 1'
+  workflow_dispatch:
 
+permissions: {}
+
+# Only pull request runs are cancelled by a newer run; every dev commit gets a result.
 concurrency:
   group: ci-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   verify:
     name: Verify
+    # Drafts skip here, never inside verify.yml, so the aggregate can require success.
     if: ${{ github.event_name != 'pull_request' || !github.event.pull_request.draft }}
+    permissions:
+      contents: read
     uses: ./.github/workflows/verify.yml
