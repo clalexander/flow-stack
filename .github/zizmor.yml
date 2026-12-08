@@ -1,4 +1,3 @@
-# Template: zizmor configuration (.github/zizmor.yml).
 # Use when: every repository (the verify workflow's actions job reads it).
 # Every disabled audit or ignore carries a reason and the condition for removing it.
 rules:

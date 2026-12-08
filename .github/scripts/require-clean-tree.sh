@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# Template: shared script (.github/scripts/require-clean-tree.sh). Copy unchanged.
 # Use when: the last step of every Node job in verify.yml.
 # Usage: bash .github/scripts/require-clean-tree.sh [path-a-known-step-writes ...]
 #

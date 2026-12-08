@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# Template: script of the setup-codeartifact-registry composite action. Copy unchanged.
 # Routes npm scopes to an AWS CodeArtifact npm repository: writes each scope's registry and a
 # short-lived token to the npm user config (~/.npmrc, or $NPM_CONFIG_USERCONFIG). npm reads it
 # (for example `npm audit signatures`), and pnpm reads it for registry and auth settings.

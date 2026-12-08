@@ -1,4 +1,3 @@
-# Template: shared composite action (.github/actions/setup-workspace). Copy unchanged.
 # Use when: every job that installs the Node workspace (verify, release, deploy).
 # Requires: package.json "packageManager", .nvmrc, pnpm-lock.yaml. For a private registry, the
 # workflow's env sets the CODEARTIFACT_* values (references/private-registry.md); when

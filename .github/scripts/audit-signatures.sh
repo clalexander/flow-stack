@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# Template: shared script (.github/scripts/audit-signatures.sh). Copy unchanged.
 # Use when: verify.yml's quality job, after the install, in every Node repository. Packages from a
 # private registry resolve through the npm user config that setup-codeartifact-registry writes.
 #

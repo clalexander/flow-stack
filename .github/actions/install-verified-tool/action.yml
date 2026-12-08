@@ -1,4 +1,3 @@
-# Template: shared composite action (.github/actions/install-verified-tool). Copy unchanged.
 # Use when: a job needs a pinned binary that is neither an npm package nor preinstalled on
 # ubuntu-24.04 (actionlint, zizmor, gitleaks).
 # Requires: nothing. The calling job keeps each tool's version and SHA-256 together in its env;

@@ -1,4 +1,3 @@
-# Template: shared composite action (.github/actions/setup-codeartifact-registry). Copy unchanged.
 # Use when: a job installs or publishes packages in npm scopes served by an AWS CodeArtifact npm
 # repository. setup-workspace calls it before the install when CODEARTIFACT_SCOPES is set;
 # release.yml calls it again with the job's publish credentials.

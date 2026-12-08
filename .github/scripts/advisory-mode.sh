@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# Template: shared script (.github/scripts/advisory-mode.sh). Copy unchanged.
 # Use when: ci.yml in a Node repository, to choose how verify.yml treats fixable advisories.
 # Env: EVENT_NAME (github.event_name), BASE_REF (github.base_ref), PRODUCTION_BRANCH (default:
 # main, the branch that releases or deploys).

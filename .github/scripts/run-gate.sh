@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# Template: shared script (.github/scripts/run-gate.sh). Copy unchanged.
 # Use when: every blocking step that runs a root script in a job that checks out the repository.
 # Usage: bash .github/scripts/run-gate.sh <command> [args...]
 # Env: GATE_HINT (optional): how to fix the failure, added to the error.

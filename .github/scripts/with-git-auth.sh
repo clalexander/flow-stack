@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# Template: shared script (.github/scripts/with-git-auth.sh). Copy unchanged.
 # Use when: a release step pushes commits or tags (version commits, changelogs, tags).
 # Usage: GH_TOKEN=<release token> bash .github/scripts/with-git-auth.sh <command> [args...]
 #

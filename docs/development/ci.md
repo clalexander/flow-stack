@@ -27,7 +27,7 @@ Every workflow follows the same rules, and the `Workflows` job enforces them:
 - Logic longer than a few lines lives in `.github/scripts/` (shellchecked) rather than inline, except in jobs without a checkout.
 - Every job that installs the workspace uses `.github/actions/setup-workspace`: pnpm from `packageManager` (no Corepack), Node from `.nvmrc` or the matrix, a pnpm cache, and `pnpm install --frozen-lockfile --ignore-scripts`.
 
-The shared actions and scripts (`setup-workspace`, `setup-codeartifact-registry`, `install-verified-tool`, `run-gate.sh`, `require-clean-tree.sh`, `audit-signatures.sh`, `with-git-auth.sh`) and `.github/zizmor.yml` are copies of shared templates. Keep them unchanged, so a diff against the template shows drift. `setup-codeartifact-registry` is unused here: `setup-workspace` skips it because no workflow sets `CODEARTIFACT_SCOPES`.
+The shared actions and scripts (`setup-workspace`, `setup-codeartifact-registry`, `install-verified-tool`, `run-gate.sh`, `require-clean-tree.sh`, `audit-signatures.sh`, `with-git-auth.sh`, `advisory-mode.sh`) and `.github/zizmor.yml` are copies of shared templates. Keep them identical to the templates apart from each template's `# Template:` line, which the copies leave out, so a diff against the template shows drift. `setup-codeartifact-registry` is unused here: `setup-workspace` skips it because no workflow sets `CODEARTIFACT_SCOPES`.
 
 ## The Verification Contract
 

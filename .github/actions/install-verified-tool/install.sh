@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# Template: script of the install-verified-tool composite action. Copy unchanged.
 # Downloads a release archive, verifies its SHA-256 against the pinned value, and installs one
 # binary from it into $RUNNER_TEMP/bin, which it adds to PATH for the job's later steps.
 # Inputs arrive through the environment: TOOL_NAME, TOOL_URL, TOOL_SHA256.
