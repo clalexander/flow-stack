@@ -24,7 +24,7 @@ pnpm verify
 
 It runs `format:check`, `build`, `lint`, `typecheck`, and `test`. `pnpm test:coverage` reports coverage against the thresholds in `vitest.config.ts`; CI does not enforce them yet ([#114](https://github.com/clalexander/flow-stack/issues/114)).
 
-`tsconfig.json` is the one TypeScript project for type checking, linting, and editors: the library, the tests and their config, the build config, and the CI scripts in `.github/scripts/`. `pnpm typecheck` runs `tsc --noEmit` on it, and ESLint finds it through `projectService`, so a TypeScript file outside it is a lint error. The scripts run directly in Node, which needs `.ts` import extensions, so the project allows them. `tsconfig.build.json` narrows it to `src` for the tsdown build.
+`tsconfig.json` is the one TypeScript project for type checking, linting, and editors: the library, the tests and their config, the build config, and the CI scripts in `.github/scripts/`. `pnpm typecheck` runs `tsc --noEmit` on it, and ESLint finds it through `projectService`, so a TypeScript file outside it is a lint error. The scripts run directly in Node, which needs `.ts` import extensions, so the project allows them; a lint rule keeps `src` on extensionless imports. The project also allows only erasable TypeScript syntax (no enums, namespaces, or parameter properties), which Node can run. `tsconfig.build.json` narrows it to `src` for the tsdown build.
 
 To apply fixes rather than report them:
 

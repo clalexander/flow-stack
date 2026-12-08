@@ -18,7 +18,8 @@
     "resolveJsonModule": true,
     "emitDecoratorMetadata": false,
     "noUncheckedIndexedAccess": true,
-    "allowImportingTsExtensions": true
+    "allowImportingTsExtensions": true,
+    "erasableSyntaxOnly": true
   },
   "include": [
     "src",
