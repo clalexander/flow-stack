@@ -5,6 +5,7 @@ export default defineConfig({
   outDir: 'dist',
   format: ['esm'],
   dts: true,
+  tsconfig: 'tsconfig.build.json',
   sourcemap: true,
   platform: 'neutral',
   deps: {

@@ -5,8 +5,7 @@ on:
   schedule:
     - cron: '0 12 1 * *'
 
-permissions:
-  contents: read
+permissions: {}
 
 concurrency:
   group: react-major-support-watch
@@ -15,19 +14,21 @@ concurrency:
 jobs:
   open-react-compatibility-pr:
     name: Open React compatibility PR
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 10
+    permissions:
+      contents: read
 
     steps:
       - name: Checkout dev
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: dev
           fetch-depth: 0
           persist-credentials: false
 
       - name: Setup Node.js
-        uses: actions/setup-node@v7
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version-file: .nvmrc
 
@@ -42,7 +43,7 @@ jobs:
       - name: Create release automation token
         id: app-token
         if: ${{ steps.update.outputs.changed == 'true' }}
-        uses: actions/create-github-app-token@v3
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
         with:
           client-id: ${{ vars.RELEASE_AUTOMATION_CLIENT_ID }}
           private-key: ${{ secrets.RELEASE_AUTOMATION_PRIVATE_KEY }}
@@ -58,89 +59,4 @@ jobs:
           GH_TOKEN: ${{ steps.app-token.outputs.token }}
           LATEST_REACT_VERSION: ${{ steps.update.outputs.latest-react-version }}
           REPO: ${{ github.repository }}
-        run: |
-          set -euo pipefail
-
-          if [[ ! "$CANDIDATE_REACT_MAJOR" =~ ^[0-9]+$ ]]; then
-            echo "Refusing an invalid React major: $CANDIDATE_REACT_MAJOR" >&2
-            exit 1
-          fi
-
-          base_sha="$(git rev-parse HEAD)"
-          remote_dev_sha="$(gh api "repos/$REPO/git/ref/heads/dev" --jq '.object.sha')"
-          if [[ "$base_sha" != "$remote_dev_sha" ]]; then
-            echo "Refusing to create $BRANCH because dev moved from $base_sha to $remote_dev_sha." >&2
-            exit 1
-          fi
-
-          git switch --create "$BRANCH" "$base_sha"
-          git add package.json README.md
-          if git diff --cached --quiet; then
-            echo "The updater reported a change but produced no staged compatibility files." >&2
-            exit 1
-          fi
-
-          git \
-            -c user.name="${APP_SLUG}[bot]" \
-            -c user.email="${APP_SLUG}[bot]@users.noreply.github.com" \
-            commit -m "feat(react): add React ${CANDIDATE_REACT_MAJOR} compatibility candidate"
-
-          generated_sha="$(git rev-parse HEAD)"
-          generated_tree="$(git rev-parse HEAD^{tree})"
-          refs="$(gh api "repos/$REPO/git/matching-refs/heads/$BRANCH")"
-          existing_sha="$(jq -r --arg ref "refs/heads/$BRANCH" \
-            '[.[] | select(.ref == $ref)][0].object.sha // empty' <<<"$refs")"
-
-          if [[ -n "$existing_sha" ]]; then
-            existing_commit="$(gh api "repos/$REPO/git/commits/$existing_sha")"
-            existing_parent="$(jq -r '.parents[0].sha // empty' <<<"$existing_commit")"
-            existing_tree="$(jq -r '.tree.sha' <<<"$existing_commit")"
-            if [[ "$existing_parent" != "$base_sha" || "$existing_tree" != "$generated_tree" ]]; then
-              echo "Refusing to overwrite $BRANCH at unexpected commit $existing_sha." >&2
-              exit 1
-            fi
-            branch_sha="$existing_sha"
-          else
-            gh api \
-              --method POST \
-              "repos/$REPO/git/refs" \
-              -f ref="refs/heads/$BRANCH" \
-              -f sha="$base_sha" \
-              >/dev/null
-
-            git_auth="$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w 0)"
-            echo "::add-mask::$git_auth"
-            export GIT_CONFIG_COUNT=1
-            export GIT_CONFIG_KEY_0=http.https://github.com/.extraheader
-            export GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $git_auth"
-            git push origin "HEAD:refs/heads/$BRANCH"
-            branch_sha="$generated_sha"
-          fi
-
-          owner="${REPO%%/*}"
-          matching_prs="$(gh api \
-            --method GET \
-            "repos/$REPO/pulls" \
-            -f state=open \
-            -f base=dev \
-            -f head="$owner:$BRANCH")"
-          valid_pr_count="$(jq \
-            --arg repo "$REPO" \
-            --arg branch "$BRANCH" \
-            --arg sha "$branch_sha" \
-            '[.[] | select(.head.repo.full_name == $repo and .head.ref == $branch and .head.sha == $sha)] | length' \
-            <<<"$matching_prs")"
-          if [[ "$valid_pr_count" -gt 0 ]]; then
-            echo "React compatibility PR already exists for $BRANCH at $branch_sha."
-            exit 0
-          fi
-
-          pr_url="$(gh pr create \
-            --repo "$REPO" \
-            --base dev \
-            --head "$BRANCH" \
-            --title "feat(react): add React ${CANDIDATE_REACT_MAJOR} compatibility candidate" \
-            --body "React ${LATEST_REACT_VERSION} is available on npm. This PR updates Flow Stack's peer dependency range and compatibility documentation to evaluate React ${CANDIDATE_REACT_MAJOR} support.
-
-          Merge this only after the compatibility matrix passes and the public API/runtime behavior is verified.")"
-          echo "Created React compatibility PR $pr_url from $BRANCH at $branch_sha to dev."
+        run: bash .github/scripts/open-react-compatibility-pr.sh

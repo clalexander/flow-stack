@@ -106,7 +106,7 @@ export default defineConfig(
     files: ['**/*.ts', '**/*.tsx'],
     languageOptions: {
       parserOptions: {
-        project: 'tsconfig.lint.json',
+        projectService: true,
         tsconfigRootDir: __dirname,
       },
     },
@@ -132,6 +132,25 @@ export default defineConfig(
     },
   },
 
+  // Library source imports without extensions. tsconfig.json allows `.ts` specifiers only
+  // because Node runs the scripts in .github/scripts directly.
+  {
+    files: ['src/**/*.ts', 'src/**/*.tsx'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: ['*.ts', '*.tsx'],
+              message: 'Import library modules without a file extension.',
+            },
+          ],
+        },
+      ],
+    },
+  },
+
   // Example apps - disable type-checked rules; examples have their own node_modules
   {
     files: ['examples/**/*.ts', 'examples/**/*.tsx'],
@@ -146,12 +165,6 @@ export default defineConfig(
   // Test files
   {
     files: ['test/**'],
-    languageOptions: {
-      parserOptions: {
-        project: 'tsconfig.test.json',
-        tsconfigRootDir: __dirname,
-      },
-    },
     rules: {
       'no-console': 'off',
       'import/no-extraneous-dependencies': 'off',

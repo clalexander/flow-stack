@@ -27,7 +27,7 @@ yarn add flow-stack
 
 Requires React and React DOM 18 or 19.
 
-Flow Stack ships ESM, CommonJS, and TypeScript declarations from the same package. It does not require a stylesheet or a provider at your application root.
+Flow Stack ships ESM and TypeScript declarations from the same package. It does not require a stylesheet or a provider at your application root.
 
 ## Import the API
 

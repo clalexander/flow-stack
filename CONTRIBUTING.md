@@ -63,12 +63,10 @@ Typical commands:
 ```bash
 corepack enable
 pnpm install
-pnpm run build
-pnpm run typecheck
-pnpm test
-pnpm run lint
-pnpm run format:check
+pnpm verify
 ```
+
+`pnpm verify` runs the same code checks as continuous integration, in the same order. See [the development guide](./docs/development/README.md#local-quality-gates).
 
 ## Repository Conventions
 

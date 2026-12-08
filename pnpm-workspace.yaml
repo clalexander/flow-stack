@@ -12,6 +12,9 @@ audit:
     # Exposure is lint-time globs from repository config. Remove once eslint-plugin-sort-exports
     # supports minimatch >=11.0.1, or is replaced.
     - GHSA-g3hv-75wg-m249
+    # minimatch.escape() mismatch on the same path, fixed only in minimatch 11.0.8. Same exposure;
+    # remove once eslint-plugin-sort-exports supports minimatch >=11.0.8, or is replaced.
+    - GHSA-c859-jr93-m5j4
 
 overrides:
   # Security floors are patched minimums, not exact pins, so later fixes still flow in. Remove a

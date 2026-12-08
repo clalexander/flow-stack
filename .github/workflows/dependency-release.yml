@@ -3,15 +3,14 @@ name: Dependency Release
 # Uses pull_request_target only for merged-event metadata and GitHub API calls.
 # It must never check out or execute pull request code.
 on:
-  pull_request_target:
+  pull_request_target: # zizmor: ignore[dangerous-triggers] no job checks out or runs PR code
     types:
       - closed
     branches:
       - dev
       - main
 
-permissions:
-  contents: read
+permissions: {}
 
 jobs:
   create-release-pr:
@@ -23,7 +22,7 @@ jobs:
       github.event.pull_request.head.repo.full_name == github.repository &&
       (startsWith(github.event.pull_request.head.ref, 'dependabot/npm_and_yarn/dev/npm-dependencies-') ||
       startsWith(github.event.pull_request.head.ref, 'dependabot/github_actions/dev/github-actions-')) }}
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions: {}
     concurrency:
@@ -33,7 +32,7 @@ jobs:
     steps:
       - name: Create release automation token
         id: app-token
-        uses: actions/create-github-app-token@v3
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
         with:
           client-id: ${{ vars.RELEASE_AUTOMATION_CLIENT_ID }}
           private-key: ${{ secrets.RELEASE_AUTOMATION_PRIVATE_KEY }}
@@ -154,7 +153,7 @@ jobs:
       github.event.pull_request.base.ref == 'main' &&
       github.event.pull_request.head.repo.full_name == github.repository &&
       startsWith(github.event.pull_request.head.ref, 'release/dependencies-') }}
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions: {}
     concurrency:
@@ -164,7 +163,7 @@ jobs:
     steps:
       - name: Create release automation token
         id: app-token
-        uses: actions/create-github-app-token@v3
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
         with:
           client-id: ${{ vars.RELEASE_AUTOMATION_CLIENT_ID }}
           private-key: ${{ secrets.RELEASE_AUTOMATION_PRIVATE_KEY }}

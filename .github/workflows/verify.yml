@@ -1,273 +1,364 @@
+# The one definition of "mergeable" (docs/development/ci.md). Callers (ci.yml, release.yml) own
+# triggers, draft skipping, and concurrency, so this file has no event logic and behaves the same
+# for every caller.
 name: Verify
 
 on:
   workflow_call:
+    inputs:
+      # release.yml leaves it at the default.
+      fixable-advisories:
+        description: >-
+          block (the default) fails on fixable advisories; report only warns. ci.yml passes report
+          for a pull request into a branch other than main that changes no dependency files
+          (.github/scripts/advisory-mode.sh).
+        type: string
+        default: block
 
-permissions:
-  contents: read
+permissions: {}
 
 jobs:
   prepare:
     name: Prepare compatibility matrix
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 5
+    permissions:
+      contents: read
     outputs:
       react: ${{ steps.react.outputs.matrix }}
-
     steps:
       - name: Checkout
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
       - name: Setup Node.js
-        uses: actions/setup-node@v7
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version-file: .nvmrc
 
+      # The supported React majors come from the declared peer range, never from this file.
       - name: Prepare React matrix
         id: react
-        run: |
-          matrix="$(node --input-type=module -e "
-            import { readFileSync } from 'node:fs';
-            import { getSupportedReactMajors } from './.github/scripts/react-support.ts';
-
-            const packageJson = JSON.parse(readFileSync('package.json', 'utf8'));
-            const majors = getSupportedReactMajors(
-              packageJson.peerDependencies.react,
-              packageJson.peerDependencies['react-dom'],
-            );
-
-            process.stdout.write(JSON.stringify(majors));
-          ")"
-          echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
+        run: node .github/scripts/react-matrix.ts
 
   quality:
     name: Quality
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
-
+    permissions:
+      contents: read
     steps:
       - name: Checkout
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
-      - name: Enable Corepack
-        run: corepack enable
+      - name: Setup workspace
+        uses: ./.github/actions/setup-workspace
 
-      - name: Setup Node.js
-        uses: actions/setup-node@v7
-        with:
-          node-version-file: .nvmrc
-          cache: pnpm
-          cache-dependency-path: pnpm-lock.yaml
-
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
-
-      - name: Report dependency vulnerabilities
-        shell: bash
+      - name: Report dependency vulnerabilities (report only)
         run: |
           if pnpm audit; then
-            echo "No dependency vulnerabilities reported." >> "$GITHUB_STEP_SUMMARY"
+            echo 'No dependency vulnerabilities reported.' >> "$GITHUB_STEP_SUMMARY"
           else
-            echo "::warning::Dependency audit reported vulnerabilities or an audit error. See this step's output and the fixable-vulnerability check."
-            echo "Dependency audit reported vulnerabilities or an audit error. See the audit output and the fixable-vulnerability check." >> "$GITHUB_STEP_SUMMARY"
+            echo '::warning::pnpm audit reported vulnerabilities or an audit error. The next step checks the fixable ones.'
+            echo 'pnpm audit reported vulnerabilities or an audit error (report only).' >> "$GITHUB_STEP_SUMMARY"
           fi
 
-      - name: Check fixable dependency vulnerabilities
-        run: pnpm audit --ignore-unfixable
-
-      - name: Verify dependency signatures
-        shell: bash
+      # Blocks only with pnpm >= 12.16.0 (or >= 11.28.9): older versions always exit 0. Any mode
+      # other than report blocks, so a caller that passes nothing fails closed.
+      - name: Check fixable dependency vulnerabilities (${{ inputs.fixable-advisories == 'report' && 'report only' || 'blocking' }})
+        env:
+          FIXABLE_ADVISORIES: ${{ inputs.fixable-advisories }}
+          GATE_HINT: Update the dependency, or add a reviewed ignore with a reason and a removal condition.
         run: |
-          set -euo pipefail
+          if [[ "$FIXABLE_ADVISORIES" != report ]]; then exec bash .github/scripts/run-gate.sh pnpm audit --ignore-unfixable; fi
+          pnpm audit --ignore-unfixable || {
+            echo "::warning::Fixable advisories (report only on this pull request; they block on the production branch, in releases, and on dependency changes). $GATE_HINT"
+            echo 'Fixable advisories found (report only on this pull request).' >> "$GITHUB_STEP_SUMMARY"
+          }
 
-          # Retry registry transport faults only. Any other failure, including an invalid
-          # signature or attestation, fails on the first attempt.
-          transient='FETCH_ERROR|invalid json response body|ECONNRESET|ETIMEDOUT|EAI_AGAIN'
-          max_attempts=3
-
-          for attempt in $(seq 1 "$max_attempts"); do
-            echo "Attempt $attempt of $max_attempts"
-            if output="$(npm audit signatures 2>&1)"; then
-              printf '%s\n' "$output"
-              exit 0
-            fi
-            printf '%s\n' "$output"
-
-            if ! grep -Eq "$transient" <<< "$output"; then
-              exit 1
-            fi
-            if [ "$attempt" -eq "$max_attempts" ]; then
-              echo "::error::Signature verification hit registry fetch errors on all $max_attempts attempts."
-              exit 1
-            fi
-
-            delay=$((15 * attempt))
-            echo "::warning::Signature verification attempt $attempt hit a registry fetch error. Retrying in ${delay}s."
-            sleep "$delay"
-          done
+      - name: Check dependency signatures
+        run: bash .github/scripts/audit-signatures.sh
 
       - name: Check formatting
-        run: pnpm run format:check
+        env:
+          GATE_HINT: Fix with pnpm format, then commit.
+        run: bash .github/scripts/run-gate.sh pnpm format:check
+
+      # The consumer-floor pack below needs the built output.
+      - name: Build
+        run: bash .github/scripts/run-gate.sh pnpm build
 
       - name: Lint
-        run: pnpm run lint
+        run: bash .github/scripts/run-gate.sh pnpm lint
 
-  examples:
-    name: Examples
-    needs: quality
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
+      # Once, here, on the project runtime; test cells typecheck again only because they swap React.
+      - name: Typecheck
+        run: bash .github/scripts/run-gate.sh pnpm typecheck
 
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v7
+      - name: Pack for the consumer-floor job
+        run: pnpm pack --pack-destination "$RUNNER_TEMP/package"
+
+      - name: Upload package
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          persist-credentials: false
+          name: package
+          path: ${{ runner.temp }}/package/*.tgz
+          if-no-files-found: error
+          retention-days: 1
 
-      - name: Enable Corepack
-        run: corepack enable
+      # pnpm audit --ignore-unfixable records ignored advisories in pnpm-workspace.yaml.
+      - name: Require a clean working tree
+        run: bash .github/scripts/require-clean-tree.sh pnpm-workspace.yaml
 
-      - name: Setup Node.js
-        uses: actions/setup-node@v7
-        with:
-          node-version-file: .nvmrc
-          cache: pnpm
-          cache-dependency-path: pnpm-lock.yaml
-
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
-
-      - name: Build examples
-        run: pnpm run build:examples
-
-  compatibility:
-    name: Compatibility (Node ${{ matrix.node }}, React ${{ matrix.react }})
-    needs:
-      - prepare
-      - quality
-    runs-on: ubuntu-latest
+  test:
+    name: Test (Node ${{ matrix.node }}, React ${{ matrix.react }})
+    needs: prepare
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
-
+    permissions:
+      contents: read
     strategy:
       fail-fast: false
       matrix:
-        node:
-          - '22'
-          - '24'
-          - '26'
+        # Every supported major that engines.node (>=22.12.0) admits. consumer-floor covers the
+        # exact floor, which the test tooling no longer runs on.
+        node: ['22', '24', '26']
         react: ${{ fromJSON(needs.prepare.outputs.react) }}
-
     steps:
       - name: Checkout
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
-      - name: Enable Corepack
-        run: corepack enable
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v7
+      - name: Setup workspace
+        uses: ./.github/actions/setup-workspace
         with:
           node-version: ${{ matrix.node }}
-          cache: pnpm
-          cache-dependency-path: pnpm-lock.yaml
 
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
+      # The peer axis. Without lifecycle scripts, like the install in setup-workspace. zizmor flags
+      # installs outside the lockfile; this one swaps React in this checkout only, and pnpm's
+      # minimumReleaseAge still applies.
+      - name: Install React ${{ matrix.react }}
+        env:
+          REACT_MAJOR: ${{ matrix.react }}
+        run: >- # zizmor: ignore[adhoc-packages] React peer axis
+          pnpm add --workspace-root -D --save-exact --ignore-scripts
+          "react@$REACT_MAJOR" "react-dom@$REACT_MAJOR"
+          "@types/react@$REACT_MAJOR" "@types/react-dom@$REACT_MAJOR"
 
-      - name: Install React compatibility version
-        run: >
-          pnpm add --workspace-root -D --save-exact
-          react@${{ matrix.react }}
-          react-dom@${{ matrix.react }}
-          @types/react@${{ matrix.react }}
-          @types/react-dom@${{ matrix.react }}
-
+      # Again here because the React swap changes the installed types.
       - name: Typecheck
-        run: pnpm run typecheck
+        run: bash .github/scripts/run-gate.sh pnpm typecheck
 
       - name: Build
-        run: pnpm run build
+        run: bash .github/scripts/run-gate.sh pnpm build
 
+      # Coverage is not enforced yet: https://github.com/clalexander/flow-stack/issues/114.
+      # When that issue closes, this step runs pnpm test:coverage.
       - name: Test
-        run: pnpm test
+        run: bash .github/scripts/run-gate.sh pnpm test
 
-      - name: Verify compatibility changes are ephemeral
-        if: ${{ always() }}
-        run: |
-          unexpected="$(git diff --name-only -- . ':(exclude)package.json' ':(exclude)pnpm-lock.yaml')"
-          if [[ -n "$unexpected" ]]; then
-            echo "Compatibility checks changed unexpected files:" >&2
-            echo "$unexpected" >&2
-            exit 1
-          fi
+      # The React swap rewrites package.json and pnpm-lock.yaml.
+      - name: Require a clean working tree
+        run: bash .github/scripts/require-clean-tree.sh package.json pnpm-lock.yaml
 
-  release-tooling:
-    name: Release tooling
+  # Loads the packed package on the exact engines.node floor with no dev tooling, which tests the
+  # promise consumers rely on even though the test tooling needs a newer Node. No checkout, so the
+  # logic stays inline.
+  consumer-floor:
+    name: Consumer on the minimum Node version
     needs: quality
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 10
+    permissions: {}
+    env:
+      FLOOR_NODE_VERSION: '22.12.0' # the exact floor of engines.node; change both together
+      PACKAGE_NAME: flow-stack
+      PEERS: react@18 react-dom@18 # each peer at its lowest supported major
+    steps:
+      - name: Download package
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: package
+          path: package
 
+      - name: Setup Node.js (engines.node floor)
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: ${{ env.FLOOR_NODE_VERSION }}
+
+      # zizmor flags npm install outside a lockfile; here that is the test itself, in a job with no
+      # permissions, no secrets, and no checkout.
+      - name: Install the package as a consumer
+        run: | # zizmor: ignore[adhoc-packages] consumer install
+          mkdir consumer && cd consumer && npm init -y > /dev/null
+          # PEERS is word-split on purpose: one argument per peer.
+          # shellcheck disable=SC2086
+          npm install --ignore-scripts --no-audit --no-fund ../package/*.tgz $PEERS ||
+            { echo "::error::The packed package and its peers do not install with npm on Node $FLOOR_NODE_VERSION."; exit 1; }
+
+      # ESM only: the package publishes no "require" condition.
+      - name: Load as ESM
+        working-directory: consumer
+        run: |
+          node --input-type=module -e 'await import(process.env.PACKAGE_NAME)' ||
+            { echo "::error::$PACKAGE_NAME does not load with import() on Node $FLOOR_NODE_VERSION."; exit 1; }
+
+  examples:
+    name: Examples
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
     steps:
       - name: Checkout
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
-      - name: Enable Corepack
-        run: corepack enable
+      - name: Setup workspace
+        uses: ./.github/actions/setup-workspace
 
-      - name: Setup Node.js
-        uses: actions/setup-node@v7
+      - name: Build examples
+        run: bash .github/scripts/run-gate.sh pnpm build:examples
+
+  # semantic-release runs only on main; running it here makes an upgrade that needs a newer runtime
+  # fail the pull request instead of the release.
+  release-tooling:
+    name: Release tooling
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          node-version-file: .nvmrc
-          cache: pnpm
-          cache-dependency-path: pnpm-lock.yaml
+          persist-credentials: false
 
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
+      - name: Setup workspace
+        uses: ./.github/actions/setup-workspace
 
-      # semantic-release checks its Node engine range before parsing arguments, so this fails
-      # when the release runtime is too old for the locked release tooling.
+      # semantic-release checks its Node engine range before parsing arguments.
       - name: Check release tooling on the release runtime
-        run: pnpm exec semantic-release --version
+        env:
+          GATE_HINT: The release tool may need a newer Node than .nvmrc.
+        run: bash .github/scripts/run-gate.sh pnpm exec semantic-release --version
 
+  actions:
+    name: Workflows
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    # Dependabot cannot update these pins: change the version and checksum together.
+    env:
+      ACTIONLINT_VERSION: 1.7.12
+      ACTIONLINT_SHA256: 8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8
+      ZIZMOR_VERSION: 1.33.1
+      ZIZMOR_SHA256: 3e6a301c7a820a2501915f5a9de8c0486da82bdec7965f068477538a98743d43
+      # One error annotation per finding (actionlint's documented GitHub Actions format). actionlint
+      # turns a backslash-n in the format into a newline itself, so it goes outside {{ }}.
+      ACTIONLINT_FORMAT: '{{range $err := .}}::error file={{$err.Filepath}},line={{$err.Line}},col={{$err.Column}}::{{$err.Message}}\n{{end}}'
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install actionlint
+        uses: ./.github/actions/install-verified-tool
+        with:
+          name: actionlint
+          url: https://github.com/rhysd/actionlint/releases/download/v${{ env.ACTIONLINT_VERSION }}/actionlint_${{ env.ACTIONLINT_VERSION }}_linux_amd64.tar.gz
+          sha256: ${{ env.ACTIONLINT_SHA256 }}
+
+      - name: Install zizmor
+        uses: ./.github/actions/install-verified-tool
+        with:
+          name: zizmor
+          url: https://github.com/zizmorcore/zizmor/releases/download/v${{ env.ZIZMOR_VERSION }}/zizmor-x86_64-unknown-linux-gnu.tar.gz
+          sha256: ${{ env.ZIZMOR_SHA256 }}
+
+      # shellcheck is preinstalled on ubuntu-24.04. actionlint checks run: blocks in workflows;
+      # this step covers script files, including those next to composite actions.
+      - name: Check shell scripts
+        run: |
+          shopt -s nullglob
+          files=(.github/scripts/*.sh .github/actions/*/*.sh .husky/*)
+          if (( ${#files[@]} )); then
+            shellcheck --format=gcc "${files[@]}" || { echo '::error::shellcheck found problems (listed above).'; exit 1; }
+          fi
+
+      - name: Lint workflows
+        run: actionlint -format "$ACTIONLINT_FORMAT"
+
+      # Online mode: also checks that each pinned SHA belongs to its action's repository.
+      - name: Audit workflows and actions
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          zizmor --format=github --config .github/zizmor.yml . ||
+            { echo '::error::zizmor found problems (annotated above; its warnings fail this step too).'; exit 1; }
+
+  secrets:
+    name: Secrets
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    env:
+      GITLEAKS_VERSION: 8.30.1
+      GITLEAKS_SHA256: 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Install gitleaks
+        uses: ./.github/actions/install-verified-tool
+        with:
+          name: gitleaks
+          url: https://github.com/gitleaks/gitleaks/releases/download/v${{ env.GITLEAKS_VERSION }}/gitleaks_${{ env.GITLEAKS_VERSION }}_linux_x64.tar.gz
+          sha256: ${{ env.GITLEAKS_SHA256 }}
+
+      - name: Scan history
+        run: |
+          gitleaks git --redact --no-banner . ||
+            { echo '::error::gitleaks reported a finding or failed (redacted output above). Rotate a real secret before removing or allowlisting it.'; exit 1; }
+
+  # The only required status check from Verify ("Verify / Verification"; renaming it breaks the
+  # rulesets). Every other job in this file is in needs, and anything but success fails it: a
+  # skipped job is a failure, so drafts skip at the caller. No checkout, so the logic stays inline.
   verification:
     name: Verification
     if: ${{ always() }}
     needs:
       - prepare
       - quality
-      - compatibility
+      - test
+      - consumer-floor
       - examples
       - release-tooling
-    runs-on: ubuntu-latest
+      - actions
+      - secrets
+    runs-on: ubuntu-24.04
     timeout-minutes: 5
-
+    permissions: {}
     steps:
-      - name: Require successful verification jobs
+      - name: Require every verification job to succeed
         env:
-          PREPARE_RESULT: ${{ needs.prepare.result }}
-          QUALITY_RESULT: ${{ needs.quality.result }}
-          COMPATIBILITY_RESULT: ${{ needs.compatibility.result }}
-          EXAMPLES_RESULT: ${{ needs.examples.result }}
-          RELEASE_TOOLING_RESULT: ${{ needs.release-tooling.result }}
+          NEEDS: ${{ toJSON(needs) }}
         run: |
-          failed=0
-          for result in \
-            "prepare=$PREPARE_RESULT" \
-            "quality=$QUALITY_RESULT" \
-            "compatibility=$COMPATIBILITY_RESULT" \
-            "examples=$EXAMPLES_RESULT" \
-            "release-tooling=$RELEASE_TOOLING_RESULT"; do
-            if [[ "${result#*=}" != "success" ]]; then
-              echo "Required job did not succeed: $result" >&2
-              failed=1
-            fi
-          done
-          exit "$failed"
+          jq -r '"| Job | Result |", "| --- | --- |", (to_entries[] | "| \(.key) | \(.value.result) |")' <<<"$NEEDS" >> "$GITHUB_STEP_SUMMARY"
+          failed="$(jq -r 'to_entries[] | select(.value.result != "success") | "\(.key)=\(.value.result)"' <<<"$NEEDS")"
+          if [[ -n "$failed" ]]; then
+            echo "::error::Verification failed: $(tr '\n' ' ' <<<"$failed")"
+            exit 1
+          fi
+          echo 'All verification jobs succeeded.'
