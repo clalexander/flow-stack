@@ -144,11 +144,13 @@ jobs:
         with:
           node-version: ${{ matrix.node }}
 
-      # The peer axis. Without lifecycle scripts, like the install in setup-workspace.
+      # The peer axis. Without lifecycle scripts, like the install in setup-workspace. zizmor flags
+      # installs outside the lockfile; this one swaps React in this checkout only, and pnpm's
+      # minimumReleaseAge still applies.
       - name: Install React ${{ matrix.react }}
         env:
           REACT_MAJOR: ${{ matrix.react }}
-        run: >-
+        run: >- # zizmor: ignore[adhoc-packages] React peer axis
           pnpm add --workspace-root -D --save-exact --ignore-scripts
           "react@$REACT_MAJOR" "react-dom@$REACT_MAJOR"
           "@types/react@$REACT_MAJOR" "@types/react-dom@$REACT_MAJOR"
@@ -194,8 +196,10 @@ jobs:
         with:
           node-version: ${{ env.FLOOR_NODE_VERSION }}
 
+      # zizmor flags npm install outside a lockfile; here that is the test itself, in a job with no
+      # permissions, no secrets, and no checkout.
       - name: Install the package as a consumer
-        run: |
+        run: | # zizmor: ignore[adhoc-packages] consumer install
           mkdir consumer && cd consumer && npm init -y > /dev/null
           # PEERS is word-split on purpose: one argument per peer.
           # shellcheck disable=SC2086
@@ -302,7 +306,9 @@ jobs:
       - name: Audit workflows and actions
         env:
           GH_TOKEN: ${{ github.token }}
-        run: zizmor --format=github --config .github/zizmor.yml .
+        run: |
+          zizmor --format=github --config .github/zizmor.yml . ||
+            { echo '::error::zizmor found problems (annotated above; its warnings fail this step too).'; exit 1; }
 
   secrets:
     name: Secrets

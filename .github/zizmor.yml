@@ -1,8 +1,15 @@
-# Use when: every repository (the verify workflow's actions job reads it).
-# Every disabled audit or ignore carries a reason and the condition for removing it.
+# zizmor configuration for the Workflows job in verify.yml. Every disabled audit or ignore carries
+# a reason and the condition for removing it.
 rules:
   # zizmor suggests GitHub's `$/` self-repository syntax for reusable workflows in the same
   # repository. That is a style suggestion, not a vulnerability; `./` is the documented form, and
   # actionlint 1.7.12 is not confirmed to accept `$/`. Remove once actionlint accepts `$/`.
   self-repository:
     disable: true
+
+  # Keep when: Dependabot. zizmor flags Dependabot cooldowns under 7 days. flow-stack's shortest
+  # cooldown (patch updates, 2 days) is deliberate, and minimumReleaseAge in pnpm-workspace.yaml
+  # equals it.
+  dependabot-cooldown:
+    config:
+      days: 2
