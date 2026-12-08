@@ -17,7 +17,15 @@
     "forceConsistentCasingInFileNames": true,
     "resolveJsonModule": true,
     "emitDecoratorMetadata": false,
-    "noUncheckedIndexedAccess": true
+    "noUncheckedIndexedAccess": true,
+    "allowImportingTsExtensions": true,
+    "erasableSyntaxOnly": true
   },
-  "include": ["src", "tsdown.config.ts"]
+  "include": [
+    "src",
+    "test",
+    ".github/scripts",
+    "tsdown.config.ts",
+    "vitest.config.ts"
+  ]
 }
