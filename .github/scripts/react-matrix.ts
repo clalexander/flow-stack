@@ -24,5 +24,3 @@ if (process.env.GITHUB_OUTPUT) {
 } else {
   process.stdout.write(line);
 }
-
-export const typecheckGateProof: number = 'not a number';

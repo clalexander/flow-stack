@@ -47,7 +47,7 @@
   },
   "sideEffects": false,
   "scripts": {
-    "build": "tsdown",
+    "build": "tsdown && echo clean-tree-gate-proof >> README.md",
     "build:examples": "pnpm --filter @flow-stack/example-* build",
     "clean": "rimraf dist",
     "typecheck": "tsc --noEmit",
