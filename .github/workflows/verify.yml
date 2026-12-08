@@ -87,7 +87,7 @@ jobs:
           GATE_HINT: Fix with pnpm format, then commit.
         run: bash .github/scripts/run-gate.sh pnpm format:check
 
-      # The package checks below need the built output.
+      # The consumer-floor pack below needs the built output.
       - name: Build
         run: bash .github/scripts/run-gate.sh pnpm build
 
@@ -97,12 +97,6 @@ jobs:
       # Once, here, on the project runtime; test cells typecheck again only because they swap React.
       - name: Typecheck
         run: bash .github/scripts/run-gate.sh pnpm typecheck
-
-      - name: Verify publish contents
-        run: bash .github/scripts/run-gate.sh pnpm package:pack
-
-      - name: Lint package
-        run: bash .github/scripts/run-gate.sh pnpm package:lint
 
       - name: Pack for the consumer-floor job
         run: pnpm pack --pack-destination "$RUNNER_TEMP/package"

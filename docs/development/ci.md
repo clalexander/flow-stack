@@ -34,7 +34,7 @@ The shared actions and scripts (`setup-workspace`, `setup-codeartifact-registry`
 `verify.yml` runs eight working jobs and one aggregate. Each blocking step runs through `.github/scripts/run-gate.sh`, so a failure adds one error annotation naming the command to run locally, and each Node job ends with a check that it left the working tree clean.
 
 1. **Prepare compatibility matrix** derives the supported React majors from package metadata (`.github/scripts/react-matrix.ts`).
-2. **Quality** reports all dependency advisories, blocks on fixable advisories (see [Supply-Chain Audits](#supply-chain-audits) for when they only warn) and on signature failures, then checks formatting, builds, lints, typechecks, and checks the package consumers install: `package:pack` (every declared entry point is packed, and nothing outside `files` is) and `package:lint` (publint and attw against the packed tarball). It uploads the packed tarball for the consumer job.
+2. **Quality** reports all dependency advisories, blocks on fixable advisories (see [Supply-Chain Audits](#supply-chain-audits) for when they only warn) and on signature failures, then checks formatting, builds, lints, and typechecks. It packs the package and uploads the tarball for the consumer job.
 3. **Test** runs typecheck, build, and tests across every supported Node major and React major with `fail-fast: false`. Coverage is not enforced yet ([#114](https://github.com/clalexander/flow-stack/issues/114)); when it is, this step runs `pnpm test:coverage`.
 4. **Consumer on the minimum Node version** installs the packed tarball with npm on the exact `engines.node` floor (22.12.0), with React 18 and no development tooling, and imports it. The test tooling needs a newer Node 22, so this job checks the promise consumers rely on.
 5. **Examples** builds both Vite example packages.
@@ -159,4 +159,4 @@ Automated pull requests are created with a GitHub App installation token, not th
 
 ## Local Equivalents
 
-`pnpm verify` runs the code checks of the Quality and Test jobs in the same order: `format:check`, `build`, `lint`, `typecheck`, `package:pack`, `package:lint`, and `test`. The audits, the examples, and the workflow and secret scans run only in CI. See [the development guide](./README.md) for the fix commands.
+`pnpm verify` runs the code checks of the Quality and Test jobs in the same order: `format:check`, `build`, `lint`, `typecheck`, and `test`. The audits, the examples, and the workflow and secret scans run only in CI. See [the development guide](./README.md) for the fix commands.

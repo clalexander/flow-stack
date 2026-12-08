@@ -22,9 +22,9 @@ Run the code checks continuous integration runs, in the same order:
 pnpm verify
 ```
 
-It runs `format:check`, `build`, `lint`, `typecheck`, `package:pack`, `package:lint`, and `test`. The package checks inspect the tarball pnpm packs from `dist`, so they run after the build. `pnpm test:coverage` reports coverage against the thresholds in `vitest.config.ts`; CI does not enforce them yet ([#114](https://github.com/clalexander/flow-stack/issues/114)).
+It runs `format:check`, `build`, `lint`, `typecheck`, and `test`. `pnpm test:coverage` reports coverage against the thresholds in `vitest.config.ts`; CI does not enforce them yet ([#114](https://github.com/clalexander/flow-stack/issues/114)).
 
-`typecheck` covers every TypeScript file: the library (`tsconfig.json`), the tests and test config (`tsconfig.test.json`), and the scripts in `scripts/` and `.github/scripts/` (`tsconfig.scripts.json`). The scripts run directly in Node, so that project allows `.ts` import extensions and only erasable TypeScript syntax.
+`typecheck` covers every TypeScript file: the library (`tsconfig.json`), the tests and test config (`tsconfig.test.json`), and the scripts in `.github/scripts/` (`tsconfig.scripts.json`). The scripts run directly in Node, so that project allows `.ts` import extensions and only erasable TypeScript syntax.
 
 To apply fixes rather than report them:
 
