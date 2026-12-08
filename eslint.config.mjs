@@ -106,7 +106,7 @@ export default defineConfig(
     files: ['**/*.ts', '**/*.tsx'],
     languageOptions: {
       parserOptions: {
-        project: 'tsconfig.lint.json',
+        projectService: true,
         tsconfigRootDir: __dirname,
       },
     },
@@ -146,12 +146,6 @@ export default defineConfig(
   // Test files
   {
     files: ['test/**'],
-    languageOptions: {
-      parserOptions: {
-        project: 'tsconfig.test.json',
-        tsconfigRootDir: __dirname,
-      },
-    },
     rules: {
       'no-console': 'off',
       'import/no-extraneous-dependencies': 'off',

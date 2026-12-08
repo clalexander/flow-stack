@@ -50,7 +50,7 @@
     "build": "tsdown",
     "build:examples": "pnpm --filter @flow-stack/example-* build",
     "clean": "rimraf dist",
-    "typecheck": "tsc --noEmit && tsc -p tsconfig.test.json --noEmit && tsc -p tsconfig.scripts.json --noEmit",
+    "typecheck": "tsc --noEmit",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "lint": "eslint .",
