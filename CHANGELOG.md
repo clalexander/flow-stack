@@ -1,3 +1,9 @@
+## [1.0.2](https://github.com/clalexander/flow-stack/compare/v1.0.1...v1.0.2) (2026-12-08)
+
+### Bug Fixes
+
+* **package:** declare only the ESM entry points the build produces ([#115](https://github.com/clalexander/flow-stack/issues/115)) ([bb55c2c](https://github.com/clalexander/flow-stack/commit/bb55c2c104b31c95532320efb213c9d82c024838)), closes [#44](https://github.com/clalexander/flow-stack/issues/44)
+
 ## [1.0.1](https://github.com/clalexander/flow-stack/compare/v1.0.0...v1.0.1) (2026-09-09)
 
 # [1.0.0](https://github.com/clalexander/flow-stack/compare/v0.2.3...v1.0.0) (2026-09-03)
