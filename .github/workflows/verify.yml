@@ -5,6 +5,15 @@ name: Verify
 
 on:
   workflow_call:
+    inputs:
+      # release.yml leaves it at the default.
+      fixable-advisories:
+        description: >-
+          block (the default) fails on fixable advisories; report only warns. ci.yml passes report
+          for a pull request into a branch other than main that changes no dependency files
+          (.github/scripts/advisory-mode.sh).
+        type: string
+        default: block
 
 permissions: {}
 
@@ -53,15 +62,22 @@ jobs:
           if pnpm audit; then
             echo 'No dependency vulnerabilities reported.' >> "$GITHUB_STEP_SUMMARY"
           else
-            echo '::warning::pnpm audit reported vulnerabilities or an audit error. The next step fails only for fixable ones.'
+            echo '::warning::pnpm audit reported vulnerabilities or an audit error. The next step checks the fixable ones.'
             echo 'pnpm audit reported vulnerabilities or an audit error (report only).' >> "$GITHUB_STEP_SUMMARY"
           fi
 
-      # Blocks only with pnpm >= 12.16.0 (or >= 11.28.9): older versions always exit 0.
-      - name: Check fixable dependency vulnerabilities
+      # Blocks only with pnpm >= 12.16.0 (or >= 11.28.9): older versions always exit 0. Any mode
+      # other than report blocks, so a caller that passes nothing fails closed.
+      - name: Check fixable dependency vulnerabilities (${{ inputs.fixable-advisories == 'report' && 'report only' || 'blocking' }})
         env:
+          FIXABLE_ADVISORIES: ${{ inputs.fixable-advisories }}
           GATE_HINT: Update the dependency, or add a reviewed ignore with a reason and a removal condition.
-        run: bash .github/scripts/run-gate.sh pnpm audit --ignore-unfixable
+        run: |
+          if [[ "$FIXABLE_ADVISORIES" != report ]]; then exec bash .github/scripts/run-gate.sh pnpm audit --ignore-unfixable; fi
+          pnpm audit --ignore-unfixable || {
+            echo "::warning::Fixable advisories (report only on this pull request; they block on the production branch, in releases, and on dependency changes). $GATE_HINT"
+            echo 'Fixable advisories found (report only on this pull request).' >> "$GITHUB_STEP_SUMMARY"
+          }
 
       - name: Check dependency signatures
         run: bash .github/scripts/audit-signatures.sh

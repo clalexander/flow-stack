@@ -19,10 +19,40 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  # Fixable advisories only warn on a pull request into a branch other than main that changes no
+  # dependency files; everything else blocks (.github/scripts/advisory-mode.sh).
+  advisories:
+    name: Advisory mode
+    if: ${{ github.event_name != 'pull_request' || !github.event.pull_request.draft }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      mode: ${{ steps.mode.outputs.mode }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # The pull request's merge commit and its parents: enough to list what it changes.
+          fetch-depth: 2
+          persist-credentials: false
+
+      - name: Choose how fixable advisories gate
+        id: mode
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BASE_REF: ${{ github.base_ref }}
+          PRODUCTION_BRANCH: main
+        run: bash .github/scripts/advisory-mode.sh
+
   verify:
     name: Verify
+    needs: advisories
     # Drafts skip here, never inside verify.yml, so the aggregate can require success.
     if: ${{ github.event_name != 'pull_request' || !github.event.pull_request.draft }}
     permissions:
       contents: read
     uses: ./.github/workflows/verify.yml
+    with:
+      fixable-advisories: ${{ needs.advisories.outputs.mode }}
