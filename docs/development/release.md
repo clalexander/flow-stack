@@ -70,7 +70,7 @@ Never rebase, reset, or force-push a promotion branch: a rewritten snapshot no l
 The release path depends on external configuration that lives outside this repository:
 
 - A GitHub App installed on this repository, exposed as the Actions variable `RELEASE_AUTOMATION_CLIENT_ID` (the App's Client ID, which is not a secret) and the secret `RELEASE_AUTOMATION_PRIVATE_KEY`.
-- A protected `npm` environment restricted to `main`, with the maintainer as required reviewer (self-review allowed) and no environment secrets.
+- An `npm` environment restricted to `main`, with no required reviewers and no environment secrets. Approving the pull request into `main` is the release approval, so the release job does not wait for a second one.
 - An npm trusted publisher for this repository, workflow `release.yml`, and environment `npm`.
 
 No long-lived npm token exists. Publication authenticates through GitHub OIDC. If publishing fails, fix the trusted publisher configuration; do not add a token.
@@ -81,7 +81,7 @@ Setup steps are recorded in the manual configuration runbook of the [CI moderniz
 
 1. A pull request merges to `main`.
 2. `release.yml` runs the reusable verification workflow. Nothing else starts until `Verification` succeeds.
-3. The release job requests the protected `npm` environment and waits for approval. Every push to `main` except the release commit waits, including promotions that release nothing.
+3. The release job runs in the `npm` environment, which only `main` may use and which the npm trusted publisher names. It does not wait for approval: the merged pull request was the approval.
 4. A short-lived App token is minted and passed only to semantic-release, using process-scoped Git authentication.
 5. semantic-release analyzes commits and, when a release is warranted, publishes to npm with provenance, commits the version and changelog, creates the tag, and publishes the GitHub release.
 6. A back-merge pull request from `main` into `dev` is opened so the release commit returns to the integration branch.
@@ -90,7 +90,7 @@ If no commit warrants a release, the run is a successful no-op.
 
 The release jobs run on the Node version in `.nvmrc`. Pull request verification runs the same release tooling on that version, so an upgrade that the release runtime cannot run fails before it reaches `main`.
 
-The release commit is `chore(release): <version>`, which is classified as non-releasing, so it cannot cause a second release. It does re-trigger the workflow once. That run verifies, then skips the release job, so it never requests another `npm` environment approval, and it skips the back-merge job, preventing a duplicate synchronization attempt.
+The release commit is `chore(release): <version>`, which is classified as non-releasing, so it cannot cause a second release. It does re-trigger the workflow once. That run verifies, then skips the release job and the back-merge job, preventing a second release attempt and a duplicate synchronization.
 
 ## Dry Run
 
@@ -144,7 +144,7 @@ Non-secret evidence worth confirming after any change to the release path:
 
 - the App's installed repository and permission list;
 - the Actions variable and secret names, never their values;
-- the `npm` environment branch restriction and reviewer setting;
+- the `npm` environment branch restriction (`main` only) and that it has no required reviewers;
 - the npm trusted publisher repository, workflow, and environment;
 - required checks and bypass actors on `main` and `dev`;
 - that squash merging and merge commits are enabled, rebase merging is disabled, and squash merges take their subject from the pull request title;

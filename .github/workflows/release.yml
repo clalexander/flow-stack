@@ -27,8 +27,10 @@ jobs:
 
   release:
     name: Release
-    # A generated release commit cannot release again, so skip it rather than request another
-    # npm environment approval. Push events have no inputs, so each branch names its event.
+    # A generated release commit cannot release again, so skip it. The npm environment restricts
+    # publishing to main and names this workflow in the npm trusted publisher; approving the pull
+    # request into main is the release approval. Push events have no inputs, so each branch names
+    # its event.
     if: >-
       ${{ (github.event_name == 'push' &&
       !startsWith(github.event.head_commit.message, 'chore(release): ')) ||
