@@ -9,6 +9,8 @@
 # Env: GH_TOKEN, REPO (owner/name), EVENT_NAME, PUSHED_SHA, PR_NUMBER (workflow_dispatch only).
 set -euo pipefail
 
+# $repo and $sha are jq variables (passed with --arg), not shell expansions.
+# shellcheck disable=SC2016
 group_pr='select(.merged_at != null and .base.ref == "dev"
   and .user.login == "dependabot[bot]" and .head.repo.full_name == $repo
   and (.head.ref | startswith("dependabot/npm_and_yarn/dev/npm-dependencies-")
