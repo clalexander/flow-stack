@@ -31,7 +31,7 @@ git \
   commit -m "feat(react): add React ${CANDIDATE_REACT_MAJOR} compatibility candidate"
 
 generated_sha="$(git rev-parse HEAD)"
-generated_tree="$(git rev-parse HEAD^{tree})"
+generated_tree="$(git rev-parse 'HEAD^{tree}')"
 refs="$(gh api "repos/$REPO/git/matching-refs/heads/$BRANCH")"
 existing_sha="$(jq -r --arg ref "refs/heads/$BRANCH" \
   '[.[] | select(.ref == $ref)][0].object.sha // empty' <<<"$refs")"
