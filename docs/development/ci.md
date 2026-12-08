@@ -4,15 +4,15 @@ Flow Stack has one authoritative verification contract. Pull requests and releas
 
 ## Workflow Topology
 
-| Workflow                  | Trigger                                                                       | Purpose                                                            |
-| ------------------------- | ----------------------------------------------------------------------------- | ------------------------------------------------------------------ |
-| `ci.yml`                  | Pull requests to any branch, pushes to `dev`, a weekly schedule, and dispatch | Thin caller that runs verification for unprivileged changes        |
-| `verify.yml`              | `workflow_call` only                                                          | Owns all quality and compatibility checks                          |
-| `pages.yml`               | Pushes to `main` and manual dispatch                                          | Builds and deploys the interactive examples to GitHub Pages        |
-| `release.yml`             | Push to `main`, and manual dispatch                                           | Verifies, then publishes or performs an analysis-only dry run      |
-| `pr-title.yml`            | `pull_request`                                                                | Validates conventional pull request titles                         |
-| `react-major-support.yml` | Monthly schedule and manual dispatch                                          | Proposes support for a new React major                             |
-| `dependency-release.yml`  | `pull_request_target` on closed pull requests                                 | Promotes merged Dependabot groups and cleans up promotion branches |
+| Workflow                  | Trigger                                                                       | Purpose                                                       |
+| ------------------------- | ----------------------------------------------------------------------------- | ------------------------------------------------------------- |
+| `ci.yml`                  | Pull requests to any branch, pushes to `dev`, a weekly schedule, and dispatch | Thin caller that runs verification for unprivileged changes   |
+| `verify.yml`              | `workflow_call` only                                                          | Owns all quality and compatibility checks                     |
+| `pages.yml`               | Pushes to `main` and manual dispatch                                          | Builds and deploys the interactive examples to GitHub Pages   |
+| `release.yml`             | Push to `main`, and manual dispatch                                           | Verifies, then publishes or performs an analysis-only dry run |
+| `pr-title.yml`            | `pull_request`                                                                | Validates conventional pull request titles                    |
+| `react-major-support.yml` | Monthly schedule and manual dispatch                                          | Proposes support for a new React major                        |
+| `dependency-release.yml`  | Pushes to `dev`, and manual dispatch                                          | Promotes merged Dependabot groups                             |
 
 `ci.yml` skips draft pull requests; marking a draft ready for review starts verification. Pushes to `main` are verified by `release.yml`, so `ci.yml` does not run on them and each commit is verified once. The weekly run on the default branch reports advisories published against dependencies that did not change. Only pull request runs are cancelled by a newer run, so every `dev` commit gets a result.
 
@@ -139,7 +139,7 @@ An exception goes in `minimumReleaseAgeExclude` as an exact version, with a comm
 
 ### Promotion To `main`
 
-Merging either grouped pull request into `dev` triggers `dependency-release.yml`, which:
+Merging either grouped pull request into `dev` pushes its squash commit, and `dependency-release.yml` runs on that push. It looks up the pull request that produced the commit (`.github/scripts/find-dependency-group-pr.sh`) and continues only for a merged Dependabot group pull request from this repository. Then it (`.github/scripts/open-dependency-release-pr.sh`):
 
 1. verifies the merge commit is contained in `dev` and not already contained in `main`;
 2. creates `release/dependencies-<source PR number>` at that exact merge commit;
@@ -147,7 +147,9 @@ Merging either grouped pull request into `dev` triggers `dependency-release.yml`
 
 The promotion branch is a fixed snapshot of `dev` at the merge commit. It contains every commit on `dev` at that point, not only the dependency updates, so review the full diff.
 
-An existing branch at an unexpected commit is a hard failure rather than an overwrite. After the promotion pull request merges, the branch is deleted only when its name matches `release/dependencies-<number>` and its commit still equals the merged head.
+An existing branch at an unexpected commit is a hard failure rather than an overwrite. After the promotion pull request merges, the repository setting "Automatically delete head branches" deletes the branch.
+
+To retry a promotion, run the workflow manually with the number of the merged group pull request.
 
 Security updates that GitHub cannot fold into a group use per-dependency branches. Those are intentionally not promoted automatically and require a manual promotion pull request.
 
@@ -155,7 +157,7 @@ Security updates that GitHub cannot fold into a group use per-dependency branche
 
 Automated pull requests are created with a GitHub App installation token, not the default workflow token, so they trigger normal checks. Tokens are minted immediately before the step that needs them and are never persisted by checkout.
 
-`dependency-release.yml` uses `pull_request_target` because it needs merged-event metadata. It never checks out or executes pull request code, and every untrusted event value is passed through the environment rather than interpolated into a shell command. zizmor flags that trigger in every workflow; the ignore comment on it records why it is safe here.
+`dependency-release.yml` runs on `push` to `dev` rather than `pull_request_target`. Since 2026-12-02, GitHub blocks `pull_request_target` in public repositories unless an Actions policy allows it, and a run triggered by Dependabot under `pull_request` cannot read Actions secrets. A push run reads the App key, runs only code already on `dev`, and passes every pull request value through the environment rather than interpolating it into a shell command.
 
 ## Local Equivalents
 
