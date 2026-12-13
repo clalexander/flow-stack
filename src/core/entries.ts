@@ -33,7 +33,12 @@ export interface NavigationEntry<
   state: NavigationEntryState;
 }
 
-/** A snapshot of the complete navigation stack at a point in time. */
+/**
+ * A snapshot of the complete navigation stack at a point in time.
+ *
+ * Treat a snapshot and its `entries` as read-only. Change navigation state through controller
+ * methods, or through `onStateChange` and `state` on a controlled provider.
+ */
 export interface NavigationStackState {
   /** Ordered list of all current entries in the stack. */
   entries: readonly NavigationEntry[];

@@ -96,6 +96,8 @@ function buildResolvedEntry(
  *
  * @param options - Configuration for the stack, including route definitions and initial state.
  * @returns A `NavigationStackController` instance.
+ *
+ * @group Controller
  */
 export function createNavigationStackController(
   options: CreateNavigationStackControllerOptions,

@@ -161,6 +161,8 @@ function resolvePhase(
  * and manages transition animations, focus, and ARIA attributes.
  *
  * Must be rendered inside (or alongside) a `NavigationStackProvider`.
+ *
+ * @group Components
  */
 export function NavigationStackViewport(
   props: NavigationStackViewportProps,
