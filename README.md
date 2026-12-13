@@ -106,7 +106,7 @@ The example source and local run instructions are in [`examples/`](./examples/).
 
 ## Docs
 
-The published usage and API documentation is at [clalexander.github.io/flow-stack](https://clalexander.github.io/flow-stack/). Questions and requests are welcome on the [GitHub issues page](https://github.com/clalexander/flow-stack/issues).
+The published guides, live demos, and API reference are at [clalexander.github.io/flow-stack](https://clalexander.github.io/flow-stack/). Questions and requests are welcome on the [GitHub issues page](https://github.com/clalexander/flow-stack/issues).
 
 Contributor and maintainer documentation lives in [`docs/`](./docs/README.md).
 
