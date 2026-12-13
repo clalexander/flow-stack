@@ -1,18 +1,51 @@
 ---
-// Frames an interactive demo and, when given its path, shows the demo's own source below it,
-// so the code on the page is the code that runs.
-import { CodeFile } from 'starlight-theme-nova/components';
+// Frames an interactive demo and, given its path, shows the file that runs it below. Long files
+// start collapsed and scroll inside a capped height, so a page stays readable.
+import { posix } from 'node:path';
+
+import { Code } from 'starlight-theme-nova/components';
+
+import { repository, sourceBranch } from '../site';
 
 import '../demos/demo.css';
 
 interface Props {
   /** Accessible name for the live preview region. */
   label: string;
-  /** Path of the demo source relative to the docs app root, for example `src/demos/X.tsx`. */
+  /**
+   * Repository-relative path of the file to show, for example `apps/docs/src/demos/X.tsx` or
+   * `examples/basic/src/App.tsx`. It must match one of the patterns in `sources` below.
+   */
   source?: string;
 }
 
+// Sources start collapsed above this many lines; shorter ones start open.
+const COLLAPSE_AFTER_LINES = 60;
+
+// The files a page may show, loaded as text at build time. Vite resolves these relative to this
+// file, so the keys are too.
+const sources = import.meta.glob<string>(
+  ['../demos/*.tsx', '../../../../examples/*/src/App.tsx'],
+  { query: '?raw', import: 'default', eager: true },
+);
+
 const { label, source } = Astro.props;
+
+let file: { code: string; name: string; lang: string; lines: number; url: string } | undefined;
+if (source) {
+  const code = sources[posix.relative('apps/docs/src/components', source)];
+  if (code === undefined) {
+    throw new Error(`LiveExample: ${source} is not one of the sources it can show.`);
+  }
+  const name = posix.basename(source);
+  file = {
+    code,
+    name,
+    lang: posix.extname(name).slice(1),
+    lines: code.trimEnd().split('\n').length,
+    url: `${repository}/blob/${sourceBranch}/${source}`,
+  };
+}
 ---
 
 <figure class="live-example not-content">
@@ -20,10 +53,28 @@ const { label, source } = Astro.props;
     <slot />
   </div>
   <figcaption>
-    {source ? 'Live example. The source below is the code running here.' : 'Live example.'}
+    Live example{
+      file && (
+        <>
+          {' · '}
+          <a href={file.url}>{file.name} on GitHub</a>
+        </>
+      )
+    }
   </figcaption>
 </figure>
-{source && <CodeFile path={source} />}
+{
+  file && (
+    <details class="live-example-source not-content" open={file.lines <= COLLAPSE_AFTER_LINES}>
+      <summary>
+        <span class="live-example-source__label">Source</span>
+        <code>{file.name}</code>
+        <span class="live-example-source__lines">{file.lines} lines</span>
+      </summary>
+      <Code code={file.code} lang={file.lang} />
+    </details>
+  )
+}
 
 <style>
   .live-example {
@@ -48,8 +99,88 @@ const { label, source } = Astro.props;
     text-align: center;
   }
 
+  .live-example figcaption a {
+    color: var(--sl-color-text-accent);
+  }
+
   .live-example__stage {
     display: flex;
     justify-content: center;
+  }
+
+  .live-example-source {
+    margin-block: -0.75rem 1.5rem;
+  }
+
+  .live-example-source summary {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.5rem 0.75rem;
+    border: 1px solid var(--sl-color-gray-5);
+    border-radius: 0.375rem;
+    color: var(--sl-color-gray-2);
+    font-size: var(--sl-text-sm);
+    cursor: pointer;
+    list-style: none;
+  }
+
+  .live-example-source summary::-webkit-details-marker {
+    display: none;
+  }
+
+  /* A chevron that points right when collapsed and down when open. */
+  .live-example-source summary::before {
+    content: '';
+    width: 0.45em;
+    height: 0.45em;
+    border-block-end: 2px solid currentColor;
+    border-inline-end: 2px solid currentColor;
+    transform: rotate(-45deg);
+    transition: transform 0.15s ease;
+  }
+
+  .live-example-source[open] summary::before {
+    transform: rotate(45deg);
+  }
+
+  .live-example-source summary:hover {
+    color: var(--sl-color-white);
+  }
+
+  .live-example-source summary:focus-visible {
+    outline: 2px solid var(--sl-color-text-accent);
+    outline-offset: 2px;
+  }
+
+  .live-example-source__label {
+    font-weight: 600;
+  }
+
+  .live-example-source summary code {
+    color: var(--sl-color-white);
+    font-size: inherit;
+  }
+
+  .live-example-source__lines {
+    margin-inline-start: auto;
+    color: var(--sl-color-gray-3);
+    font-size: var(--sl-text-xs);
+  }
+
+  .live-example-source[open] summary {
+    margin-block-end: 0.5rem;
+  }
+
+  /* Long files scroll inside the block instead of stretching the page. */
+  .live-example-source :global(pre) {
+    max-height: min(36rem, 70vh);
+    overflow: auto;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .live-example-source summary::before {
+      transition: none;
+    }
   }
 </style>

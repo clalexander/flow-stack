@@ -169,10 +169,11 @@ export default defineConfig(
     },
   },
 
-  // Docs demos pass autoFocus={false} to the viewport until #128 is fixed. That is the viewport's
-  // prop, not the DOM attribute the rule targets, so check DOM elements only.
+  // Docs demos pass autoFocus={false} to the viewport until #128 is fixed, and the examples
+  // forward an autoFocus prop to it. That is the viewport's prop, not the DOM attribute the rule
+  // targets, so check DOM elements only.
   {
-    files: ['apps/docs/src/demos/**/*.tsx'],
+    files: ['apps/docs/src/demos/**/*.tsx', 'examples/*/src/**/*.tsx'],
     rules: {
       'jsx-a11y/no-autofocus': ['error', { ignoreNonDOM: true }],
     },

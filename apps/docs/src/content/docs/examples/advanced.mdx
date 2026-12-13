@@ -6,12 +6,14 @@ sidebar:
 ---
 
 import LiveExample from '../../../components/LiveExample.astro';
-import { AdvancedExample } from '../../../demos/AdvancedExample';
+import { AdvancedExample } from '@examples/advanced/src/App';
 
 A settings-style panel that builds on the [basic example](/flow-stack/examples/basic/). The controls sit outside the viewport and drive the same stack the screens use.
 
-<LiveExample label="Advanced example" source="src/demos/AdvancedExample.tsx">
-  <AdvancedExample client:visible />
+<LiveExample label="Advanced example" source="examples/advanced/src/App.tsx">
+  {/* TODO(#128): drop autoFocus={false} once the viewport stops focusing on first render;
+      until then an embedded stack scrolls the page to itself on load. */}
+  <AdvancedExample client:visible autoFocus={false} />
 </LiveExample>
 
 ## What it shows
@@ -26,9 +28,13 @@ A settings-style panel that builds on the [basic example](/flow-stack/examples/b
 
 Read [Transitions](/flow-stack/guides/transitions/) for how these levels combine.
 
+:::note
+Some of this example's transitions are hard to tell apart, and going back from preferences does not reverse its entry. [#131](https://github.com/clalexander/flow-stack/issues/131) tracks the fix.
+:::
+
 ## Run it yourself
 
-This page runs a copy of [`examples/advanced/src/App.tsx`](https://github.com/clalexander/flow-stack/blob/main/examples/advanced/src/App.tsx). The copy differs only where embedding needs it, as its header comment lists.
+This page embeds `AdvancedExample` from [`examples/advanced/src/App.tsx`](https://github.com/clalexander/flow-stack/blob/main/examples/advanced/src/App.tsx), the same component the standalone app renders full-window, so the source above is the app's own.
 
 - [Open the standalone app](https://clalexander.github.io/flow-stack/advanced/)
 - [Browse the source](https://github.com/clalexander/flow-stack/tree/main/examples/advanced)

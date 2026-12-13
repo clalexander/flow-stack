@@ -11,6 +11,8 @@ It demonstrates:
 - `pop`
 - default slide transitions
 
+`src/App.tsx` exports `BasicExample`, the example without the full-window page, so it can be embedded elsewhere; the [docs](https://clalexander.github.io/flow-stack/examples/basic/) embed it.
+
 ## Run
 
 From the repository root:

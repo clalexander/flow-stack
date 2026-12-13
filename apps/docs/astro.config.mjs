@@ -8,7 +8,7 @@ import starlightLinksValidator from 'starlight-links-validator';
 import starlightThemeNova from 'starlight-theme-nova';
 import starlightTypeDoc, { typeDocSidebarGroup } from 'starlight-typedoc';
 
-const repository = 'https://github.com/clalexander/flow-stack';
+import { repository } from './src/site.ts';
 
 // GitHub Pages serves the project site under the repository name. The standalone examples are
 // built with the same base and copied beside the docs (.github/scripts/build-pages-examples.ts).
@@ -109,6 +109,8 @@ export default defineConfig({
         'flow-stack': fileURLToPath(
           new URL('../../src/index.ts', import.meta.url),
         ),
+        // The Examples pages embed the standalone examples' own components.
+        '@examples': fileURLToPath(new URL('../../examples', import.meta.url)),
       },
       // The library source resolves React from the repository root; one copy keeps hooks working.
       dedupe: ['react', 'react-dom'],

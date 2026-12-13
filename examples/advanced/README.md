@@ -28,6 +28,8 @@ This example builds on the basic example and demonstrates a broader set of FlowS
 - `popToRoot()` uses a global `crossfade` override from the transition resolver
 - the preferences route uses `slide-up`
 
+`src/App.tsx` exports `AdvancedExample`, the example without the full-window page, so it can be embedded elsewhere; the [docs](https://clalexander.github.io/flow-stack/examples/advanced/) embed it.
+
 ## Run
 
 From the repository root:

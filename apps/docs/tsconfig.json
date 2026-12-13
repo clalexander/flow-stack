@@ -6,7 +6,8 @@
     "jsx": "react-jsx",
     "jsxImportSource": "react",
     "paths": {
-      "flow-stack": ["../../src/index.ts"]
+      "flow-stack": ["../../src/index.ts"],
+      "@examples/*": ["../../examples/*"]
     }
   }
 }
