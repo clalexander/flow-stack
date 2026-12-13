@@ -1,0 +1,39 @@
+---
+title: Advanced example
+description: External controls, transition overrides and resolvers, reduced motion, and live stack state.
+sidebar:
+  order: 2
+---
+
+import LiveExample from '../../../components/LiveExample.astro';
+import { AdvancedExample } from '../../../demos/AdvancedExample';
+
+A settings-style panel that builds on the [basic example](/flow-stack/examples/basic/). The controls sit outside the viewport and drive the same stack the screens use.
+
+<LiveExample label="Advanced example" source="src/demos/AdvancedExample.tsx">
+  <AdvancedExample client:visible />
+</LiveExample>
+
+## What it shows
+
+- External controls that navigate the stack from outside the active screen.
+- Route parameters across several screens.
+- Switching the viewport anchor between left and right.
+- Route-level transition overrides: `article` uses `fade-scale` and `preferences` uses `slide-up`.
+- An action-level override: **Open article with override** pushes with `fade-scale`.
+- A stack-level transition resolver: it follows the anchor, applies the chosen duration, and uses the chosen root transition for `popToRoot()`.
+- Reduced-motion preferences, and live route and transition state from `useNavigationEntry` and `useNavigationTransitions`.
+
+Read [Transitions](/flow-stack/guides/transitions/) for how these levels combine.
+
+## Run it yourself
+
+This page runs a copy of [`examples/advanced/src/App.tsx`](https://github.com/clalexander/flow-stack/blob/main/examples/advanced/src/App.tsx). The copy differs only where embedding needs it, as its header comment lists.
+
+- [Open the standalone app](https://clalexander.github.io/flow-stack/advanced/)
+- [Browse the source](https://github.com/clalexander/flow-stack/tree/main/examples/advanced)
+
+```bash
+pnpm install
+pnpm --filter @flow-stack/example-advanced dev
+```

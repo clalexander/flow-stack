@@ -1,0 +1,32 @@
+---
+title: Overview
+description: Complete Flow Stack apps, running in the docs and ready to copy.
+sidebar:
+  order: 0
+---
+
+import { LinkCard } from '@astrojs/starlight/components';
+
+The guides use small demos, each built to show one idea. The examples are complete apps: they run here in the docs, and each is also a standalone Vite project you can run, copy, and adapt.
+
+<LinkCard
+  title="Basic example"
+  description="A minimal two-screen stack: push with a route parameter, pop, and the default slide transition."
+  href="/flow-stack/examples/basic/"
+/>
+<LinkCard
+  title="Advanced example"
+  description="External controls, route-level and action-level transitions, a transition resolver, reduced motion, and live stack state."
+  href="/flow-stack/examples/advanced/"
+/>
+
+## Run an example locally
+
+The standalone apps live in [`examples/`](https://github.com/clalexander/flow-stack/tree/main/examples) in the repository. From the repository root:
+
+```bash
+pnpm install
+pnpm --filter @flow-stack/example-basic dev
+```
+
+Replace `example-basic` with `example-advanced` to run the advanced example.

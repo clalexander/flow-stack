@@ -65,7 +65,11 @@ export default defineConfig({
           label: 'Guides',
           items: [{ autogenerate: { directory: 'guides' } }],
         },
-        { label: 'Resources', items: ['examples', 'changelog'] },
+        {
+          label: 'Examples',
+          items: [{ autogenerate: { directory: 'examples' } }],
+        },
+        { label: 'Resources', items: ['changelog'] },
         typeDocSidebarGroup,
       ],
       plugins: [
@@ -91,13 +95,9 @@ export default defineConfig({
             groupOrder: ['Components', 'Hooks', 'Controller', '*'],
           },
         }),
-        starlightLinksValidator({
-          // The standalone examples are separate Vite apps copied into the Pages site after the
-          // docs build, so they are not docs pages.
-          exclude: ({ link }) =>
-            link.startsWith(`${base}/basic/`) ||
-            link.startsWith(`${base}/advanced/`),
-        }),
+        // Pages link to the standalone examples by their full URL: they are separate Vite apps
+        // copied into the Pages site after the docs build, so a local preview cannot serve them.
+        starlightLinksValidator(),
       ],
     }),
     react(),

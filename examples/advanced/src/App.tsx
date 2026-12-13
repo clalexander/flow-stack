@@ -1,13 +1,13 @@
 import { faArrowLeft, faArrowUp } from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import {
-  NavigationRouteRegistry,
   NavigationStackProvider,
   NavigationStackViewport,
   useNavigationEntry,
   useNavigationStack,
   useNavigationTransitions,
   type NavigationReducedMotionPreference,
+  type NavigationRouteRegistry,
   type NavigationScreenRenderProps,
   type NavigationTransitionPresetName,
   type NavigationTransitionResolver,

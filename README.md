@@ -97,7 +97,7 @@ Transitions are resolved in priority order: **action options → route-level tra
 
 ## Examples
 
-Try the interactive examples:
+Try the interactive examples, embedded in the [docs](https://clalexander.github.io/flow-stack/examples/) or as standalone apps:
 
 - [Basic example](https://clalexander.github.io/flow-stack/basic/): a minimal two-screen stack using `push`, `pop`, and default slide transitions.
 - [Advanced example](https://clalexander.github.io/flow-stack/advanced/): custom transitions, route params, external controls, reduced-motion settings, and stack state debugging.

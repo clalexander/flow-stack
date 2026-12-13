@@ -78,6 +78,8 @@ Pages live in `apps/docs/src/content/docs/`: Markdown, or MDX for pages with com
 
 Live demos are React components in `apps/docs/src/demos/`, rendered with `<LiveExample>`; pass `source` to show the demo's own file below it, so the code on the page is the code that runs. Demos import `flow-stack`, which the docs app resolves to `src/index.ts`, so a library change shows in the docs without a build. The standalone examples stay complete apps for consumers to copy, so a demo may repeat some of their code.
 
+The Examples pages run docs copies of the standalone apps: `apps/docs/src/demos/BasicExample.tsx` and `AdvancedExample.tsx` mirror `examples/*/src/App.tsx`. When you change an example, make the same change in its copy. Each copy's header comment lists the few places it differs for embedding. The pages link to the standalone apps by their full URL, because a local preview serves only the docs.
+
 The API reference is generated into `apps/docs/src/content/docs/api/`, which is gitignored. Change it by changing the TSDoc in `src/`; `@group` tags put runtime exports under Components, Hooks, and Controller.
 
 Build both examples locally with:

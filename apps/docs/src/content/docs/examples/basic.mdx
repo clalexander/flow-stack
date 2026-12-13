@@ -1,0 +1,33 @@
+---
+title: Basic example
+description: A minimal two-screen stack with push, pop, and the default slide transition.
+sidebar:
+  order: 1
+---
+
+import LiveExample from '../../../components/LiveExample.astro';
+import { BasicExample } from '../../../demos/BasicExample';
+
+The smallest useful Flow Stack app: two screens, a `push` that passes a route parameter, a `pop` back, and the default slide transition.
+
+<LiveExample label="Basic example" source="src/demos/BasicExample.tsx">
+  <BasicExample client:visible />
+</LiveExample>
+
+## What to notice
+
+- `NavigationStackScreen` registers each route declaratively inside the provider.
+- `navigation.push('details', { id: '42' })` passes a parameter, which `DetailsScreen` reads from `params`.
+- The frame gives the viewport its size. Flow Stack fills its container and leaves the page around it alone.
+
+## Run it yourself
+
+This page runs a copy of [`examples/basic/src/App.tsx`](https://github.com/clalexander/flow-stack/blob/main/examples/basic/src/App.tsx). The copy differs only where embedding needs it, as its header comment lists.
+
+- [Open the standalone app](https://clalexander.github.io/flow-stack/basic/)
+- [Browse the source](https://github.com/clalexander/flow-stack/tree/main/examples/basic)
+
+```bash
+pnpm install
+pnpm --filter @flow-stack/example-basic dev
+```
