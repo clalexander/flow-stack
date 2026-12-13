@@ -45,6 +45,9 @@ jobs:
       contents: read
       id-token: write
 
+    outputs:
+      tag: ${{ steps.published.outputs.tag }}
+
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -78,6 +81,35 @@ jobs:
           GIT_COMMITTER_EMAIL: ${{ steps.app-token.outputs.app-slug }}[bot]@users.noreply.github.com
         # The App token is git's credential only inside this process (with-git-auth.sh).
         run: bash .github/scripts/with-git-auth.sh pnpm exec semantic-release
+
+      # semantic-release tags the release commit it pushes, which is then the local HEAD. Without a
+      # release, no new tag points at HEAD and the output stays empty.
+      - name: Record the published tag
+        id: published
+        run: |
+          set -euo pipefail
+          tag="$(git tag --points-at HEAD --list 'v*' | head -n 1)"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          if [[ -n "$tag" ]]; then
+            echo "Published $tag." | tee -a "$GITHUB_STEP_SUMMARY"
+          else
+            echo 'No release was published.' | tee -a "$GITHUB_STEP_SUMMARY"
+          fi
+
+  # Deploys the docs after every release run, so the site follows main: the new tag when the run
+  # published a release, so the docs match the package on npm, and the pushed commit otherwise. The
+  # release commit's own push skips the release job and therefore this one; its tag is already
+  # deployed.
+  pages:
+    name: Pages
+    needs: release
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    uses: ./.github/workflows/pages.yml
+    with:
+      ref: ${{ needs.release.outputs.tag || github.sha }}
 
   release-dry-run:
     name: Release dry run

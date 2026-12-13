@@ -85,12 +85,13 @@ Setup steps are recorded in the manual configuration runbook of the [CI moderniz
 4. A short-lived App token is minted and passed only to semantic-release, using process-scoped Git authentication.
 5. semantic-release analyzes commits and, when a release is warranted, publishes to npm with provenance, commits the version and changelog, creates the tag, and publishes the GitHub release.
 6. A back-merge pull request from `main` into `dev` is opened so the release commit returns to the integration branch.
+7. The docs site deploys to GitHub Pages: from the new tag when a release was published, otherwise from the pushed commit ([GitHub Pages](./ci.md#github-pages)).
 
-If no commit warrants a release, the run is a successful no-op.
+If no commit warrants a release, the run publishes nothing; it still deploys the docs.
 
 The release jobs run on the Node version in `.nvmrc`. Pull request verification runs the same release tooling on that version, so an upgrade that the release runtime cannot run fails before it reaches `main`.
 
-The release commit is `chore(release): <version>`, which is classified as non-releasing, so it cannot cause a second release. It does re-trigger the workflow once. That run verifies, then skips the release job and the back-merge job, preventing a second release attempt and a duplicate synchronization.
+The release commit is `chore(release): <version>`, which is classified as non-releasing, so it cannot cause a second release. It does re-trigger the workflow once. That run verifies, then skips the release, back-merge, and Pages jobs, preventing a second release attempt, a duplicate synchronization, and a second deployment of the same tag.
 
 ## Dry Run
 
@@ -119,6 +120,7 @@ The post-release sync pull request opens only when `main` is ahead of `dev`. Any
 | npm OIDC failure                                    | Publish fails with no fallback               | Correct the trusted publisher or environment, then re-run                   |
 | Publish succeeded, commit failed                    | npm has the version, `main` lacks the commit | Do not unpublish. Reconcile the repository, then release a corrective patch |
 | Promotion branch moved                              | Workflow refuses to overwrite or delete      | Investigate manually; the exact commit is reported in the log               |
+| Release job failed after tagging                    | The docs site is not deployed                | Dispatch Pages from `main` with the tag as `ref`                            |
 
 ## Rollback Policy
 
