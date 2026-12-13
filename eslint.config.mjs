@@ -23,6 +23,8 @@ export default defineConfig(
     ignores: [
       'dist/**',
       'examples/*/dist/**',
+      'apps/*/dist/**',
+      'apps/*/.astro/**',
       'node_modules/**',
       'eslint.config*.mjs',
       'global.d.ts',
@@ -151,14 +153,28 @@ export default defineConfig(
     },
   },
 
-  // Example apps - disable type-checked rules; examples have their own node_modules
+  // Example and docs apps - disable type-checked rules; apps have their own node_modules
   {
-    files: ['examples/**/*.ts', 'examples/**/*.tsx'],
+    files: [
+      'examples/**/*.ts',
+      'examples/**/*.tsx',
+      'apps/**/*.ts',
+      'apps/**/*.tsx',
+    ],
     extends: [tseslint.configs.disableTypeChecked],
     rules: {
       'no-console': 'off',
       'import/no-extraneous-dependencies': 'off',
       '@typescript-eslint/no-non-null-assertion': 'off',
+    },
+  },
+
+  // Docs demos pass autoFocus={false} to the viewport until #128 is fixed. That is the viewport's
+  // prop, not the DOM attribute the rule targets, so check DOM elements only.
+  {
+    files: ['apps/docs/src/demos/**/*.tsx'],
+    rules: {
+      'jsx-a11y/no-autofocus': ['error', { ignoreNonDOM: true }],
     },
   },
 

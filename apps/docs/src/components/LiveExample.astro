@@ -1,0 +1,55 @@
+---
+// Frames an interactive demo and, when given its path, shows the demo's own source below it,
+// so the code on the page is the code that runs.
+import { CodeFile } from 'starlight-theme-nova/components';
+
+import '../demos/demo.css';
+
+interface Props {
+  /** Accessible name for the live preview region. */
+  label: string;
+  /** Path of the demo source relative to the docs app root, for example `src/demos/X.tsx`. */
+  source?: string;
+}
+
+const { label, source } = Astro.props;
+---
+
+<figure class="live-example not-content">
+  <div class="live-example__stage" role="group" aria-label={label}>
+    <slot />
+  </div>
+  <figcaption>
+    {source ? 'Live example. The source below is the code running here.' : 'Live example.'}
+  </figcaption>
+</figure>
+{source && <CodeFile path={source} />}
+
+<style>
+  .live-example {
+    display: grid;
+    gap: 0.75rem;
+    margin-block: 1.5rem;
+    padding: 2rem 1rem 1rem;
+    border: 1px solid var(--sl-color-hairline);
+    border-radius: 1rem;
+    background:
+      radial-gradient(
+        circle at 50% 0%,
+        color-mix(in oklch, var(--sl-color-accent) 18%, transparent),
+        transparent 70%
+      ),
+      var(--sl-color-bg-sidebar);
+  }
+
+  .live-example figcaption {
+    color: var(--sl-color-gray-3);
+    font-size: var(--sl-text-xs);
+    text-align: center;
+  }
+
+  .live-example__stage {
+    display: flex;
+    justify-content: center;
+  }
+</style>

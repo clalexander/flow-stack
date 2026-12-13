@@ -1,0 +1,53 @@
+---
+title: Installation
+description: Add Flow Stack to a React application and check compatibility.
+sidebar:
+  order: 1
+---
+
+import { TabItem, Tabs } from '@astrojs/starlight/components';
+
+Add Flow Stack with the package manager your React application uses.
+
+## Install the package
+
+<Tabs syncKey="package-manager">
+  <TabItem label="pnpm">
+
+```bash
+pnpm add flow-stack
+```
+
+  </TabItem>
+  <TabItem label="npm">
+
+```bash
+npm install flow-stack
+```
+
+  </TabItem>
+  <TabItem label="yarn">
+
+```bash
+yarn add flow-stack
+```
+
+  </TabItem>
+</Tabs>
+
+## Compatibility
+
+Requires React and React DOM 18 or 19.
+
+Flow Stack ships ESM and TypeScript declarations from the same package. It does not require a stylesheet or a provider at your application root.
+
+## Import the API
+
+Runtime values and types are available from the package root:
+
+```ts
+import { NavigationStackProvider } from 'flow-stack';
+import type { NavigationStackProviderProps } from 'flow-stack';
+```
+
+Continue with the [quick start](/flow-stack/getting-started/quick-start/) to render a stack.

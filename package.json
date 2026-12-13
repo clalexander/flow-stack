@@ -49,6 +49,8 @@
   "scripts": {
     "build": "tsdown",
     "build:examples": "pnpm --filter @flow-stack/example-* build",
+    "docs:build": "pnpm --filter @flow-stack/docs build",
+    "docs:dev": "pnpm --filter @flow-stack/docs dev",
     "clean": "rimraf dist",
     "typecheck": "tsc --noEmit",
     "format": "prettier --write .",

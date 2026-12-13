@@ -1,0 +1,72 @@
+---
+title: Transitions
+description: Choose transition presets, override them per route or action, and resolve them dynamically.
+sidebar:
+  order: 3
+---
+
+import LiveExample from '../../../components/LiveExample.astro';
+import { TransitionsDemo } from '../../../demos/TransitionsDemo';
+
+Every navigation action animates the leaving and entering scenes. A transition is a named preset, a spec object, or a resolver function that returns either one.
+
+## Try the presets
+
+Pick a stack-level preset, then push and pop screens.
+
+<LiveExample
+  label="Transition presets demo"
+  source="src/demos/TransitionsDemo.tsx"
+>
+  <TransitionsDemo client:visible />
+</LiveExample>
+
+The built-in presets are `slide-inline`, `slide-opposite`, `slide-up`, `slide-down`, `fade`, `fade-scale`, and `none`.
+
+## Where a transition comes from
+
+Transitions are resolved in priority order: **action options → route-level transition → stack-level transition → built-in fallback**.
+
+- **Stack level:** the provider's `transition` prop.
+- **Route level:** a route definition's `transition` field.
+- **Action level:** the `transition` field of the options passed to `push`, `pop`, and the other navigation methods.
+
+```tsx
+const routes = [
+  { name: 'home', component: HomeScreen },
+  // Route level: every visit to an article fades.
+  { name: 'article', component: ArticleScreen, transition: 'fade-scale' },
+];
+
+// Action level: this one push slides up instead.
+nav.push('article', { slug: 'intro' }, { transition: 'slide-up' });
+```
+
+Timing fields (`duration`, `easing`, `enterCurve`, `exitCurve`, `stagger`) and style fields (`preset`, `translate`, `opacity`, `scale`) are merged independently, so you can mix a string preset at the route level with a custom duration at the stack level.
+
+## Custom specs
+
+A `NavigationTransitionSpec` starts from an optional `preset` baseline, and explicit fields override it: `duration` in milliseconds, an `easing` curve, `opacity`, `translate`, and `scale` endpoints, `clip`, and `reverseOnBack`.
+
+```tsx
+<NavigationStackProvider
+  id="settings"
+  initialRoute={{ name: 'home' }}
+  transition={{ preset: 'slide-inline', duration: 320, easing: 'spring' }}
+>
+```
+
+## Resolving transitions dynamically
+
+Pass a `NavigationTransitionResolver` function where a transition is accepted. It receives the action type, direction, the leaving and entering entries, the stack depth, and the viewport anchor, and returns a spec, a preset name, or `undefined` to defer to the next level.
+
+```tsx
+const transition: NavigationTransitionResolver = (context) =>
+  context.actionType === 'popToRoot' ? 'fade' : undefined;
+```
+
+## Reduced motion
+
+Without a `reducedMotionPreset`, reduced motion keeps the resolved spec with a zero duration. See [Accessibility](/flow-stack/guides/accessibility/#reduced-motion) for how the provider and viewport settings interact.
+
+The [API reference](/flow-stack/api/interfaces/navigationtransitionspec/) lists every spec field.

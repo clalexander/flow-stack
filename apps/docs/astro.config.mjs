@@ -1,0 +1,117 @@
+// @ts-check
+import { fileURLToPath } from 'node:url';
+
+import react from '@astrojs/react';
+import starlight from '@astrojs/starlight';
+import { defineConfig } from 'astro/config';
+import starlightLinksValidator from 'starlight-links-validator';
+import starlightThemeNova from 'starlight-theme-nova';
+import starlightTypeDoc, { typeDocSidebarGroup } from 'starlight-typedoc';
+
+const repository = 'https://github.com/clalexander/flow-stack';
+
+// GitHub Pages serves the project site under the repository name. The standalone examples are
+// built with the same base and copied beside the docs (.github/scripts/build-pages-examples.ts).
+const base = '/flow-stack';
+
+// The pages that lived at these flat Jekyll URLs moved into sections; keep old links working.
+const typeReferencePages = [
+  'shared-and-state',
+  'actions-and-controller',
+  'routes-and-guards',
+  'transitions',
+  'react-and-callbacks',
+];
+
+// Astro does not add the base to redirect targets, so each target names it.
+const apiOverview = `${base}/api/readme/`;
+const redirects = {
+  '/get-started': `${base}/getting-started/installation/`,
+  '/installation': `${base}/getting-started/installation/`,
+  '/quick-start': `${base}/getting-started/quick-start/`,
+  '/concepts': `${base}/getting-started/concepts/`,
+  '/guides': `${base}/guides/provider/`,
+  '/provider': `${base}/guides/provider/`,
+  '/viewport': `${base}/guides/viewport/`,
+  '/accessibility': `${base}/guides/accessibility/`,
+  '/guards-and-matchers': `${base}/guides/guards-and-matchers/`,
+  '/api': apiOverview,
+  '/reference': apiOverview,
+  '/types': apiOverview,
+  ...Object.fromEntries(
+    typeReferencePages.map((page) => [`/types/${page}`, apiOverview]),
+  ),
+};
+
+export default defineConfig({
+  site: 'https://clalexander.github.io',
+  base,
+  redirects,
+  integrations: [
+    starlight({
+      title: 'Flow Stack',
+      description:
+        'Container-native, stack-based navigation for React: push and pop flows inside any sidebar, sheet, modal, or panel.',
+      favicon: '/favicon.svg',
+      social: [{ icon: 'github', label: 'GitHub', href: repository }],
+      editLink: { baseUrl: `${repository}/edit/dev/apps/docs/` },
+      customCss: ['./src/styles/theme.css'],
+      sidebar: [
+        {
+          label: 'Getting started',
+          items: [{ autogenerate: { directory: 'getting-started' } }],
+        },
+        {
+          label: 'Guides',
+          items: [{ autogenerate: { directory: 'guides' } }],
+        },
+        { label: 'Resources', items: ['examples', 'changelog'] },
+        typeDocSidebarGroup,
+      ],
+      plugins: [
+        starlightThemeNova({
+          nav: [
+            { label: 'Docs', href: `${base}/getting-started/installation/` },
+            { label: 'API', href: apiOverview },
+            { label: 'Examples', href: `${base}/examples/` },
+            { label: 'Changelog', href: `${base}/changelog/` },
+          ],
+        }),
+        // Generates the API reference from the library's TSDoc on every build, so it always
+        // matches the source being deployed.
+        starlightTypeDoc({
+          entryPoints: ['../../src/index.ts'],
+          tsconfig: '../../tsconfig.build.json',
+          output: 'api',
+          sidebar: { label: 'API reference', collapsed: true },
+          typeDoc: {
+            excludeInternal: true,
+            readme: 'none',
+            // Runtime exports carry @group tags; everything else falls under its kind.
+            groupOrder: ['Components', 'Hooks', 'Controller', '*'],
+          },
+        }),
+        starlightLinksValidator({
+          // The standalone examples are separate Vite apps copied into the Pages site after the
+          // docs build, so they are not docs pages.
+          exclude: ({ link }) =>
+            link.startsWith(`${base}/basic/`) ||
+            link.startsWith(`${base}/advanced/`),
+        }),
+      ],
+    }),
+    react(),
+  ],
+  vite: {
+    resolve: {
+      // Demos run against the library source at the deployed commit, like the examples do.
+      alias: {
+        'flow-stack': fileURLToPath(
+          new URL('../../src/index.ts', import.meta.url),
+        ),
+      },
+      // The library source resolves React from the repository root; one copy keeps hooks working.
+      dedupe: ['react', 'react-dom'],
+    },
+  },
+});
