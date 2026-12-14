@@ -1,10 +1,11 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" id="still">
   <!-- The logo's stacked screens, drawn as app screens, in a loop. A root screen slides in from the
        right edge, then two screens are pushed onto it, each sliding in while the screens below
-       recede. After a pause on the full stack, all three slide off to the left together, the
-       front screen fastest, so it overtakes the others. The loop then starts again. The page
-       loads mid-loop, with the root screen in place. With reduced motion, or loaded as
-       hero.svg#still, the full stack shows without motion.
+       recede. After a pause on the full stack, all three start sliding off to the left together.
+       The front screen is fastest: it covers the middle screen and then the root, and carries
+       them off hidden behind it. The loop then starts again. The page loads mid-loop, with the
+       root screen in place. With reduced motion, or loaded as hero.svg#still, the full stack
+       shows without motion.
 
        Each screen is the same 188 by 263 screen, scaled for its depth, so the screens share an
        aspect ratio and their corner radii scale with them. -->
@@ -14,8 +15,8 @@
         15-25%   the middle screen is pushed, and the root recedes;
         30-40%   the front screen is pushed, and the screens below recede further;
         40-80%   the full stack holds;
-        80-95%   all three slide off to the left, the front screen fastest;
-        95-100%  the panel stays empty for a moment. */
+        80-92%   all three slide off to the left, the front screen covering the others;
+        92-100%  the panel stays empty for a moment. */
     .card,
     .face {
       animation-duration: 6s;
@@ -38,8 +39,13 @@
       animation-name: mid-recedes;
     }
 
-    /* Each screen slides in from just past the right edge with a push's ease-out, and slides off
-       past the left edge with an ease-in. */
+    /* Each screen slides in from just past the right edge with a push's ease-out.
+
+       The exit is one ease-in for the front screen, split at 84.06%, where its left edge meets the
+       middle screen's, and at 86.06%, where it meets the root's. The three segments' curves are
+       the ease-in's pieces, shared by all three screens. In each segment a screen moves either a
+       fifth as far as the front screen, drifting while it shows, or exactly as far, so once
+       covered it stays aligned under the front screen until all three are past the left edge. */
     @keyframes root-moves {
       0% {
         transform: translateX(374px);
@@ -48,11 +54,19 @@
       10%,
       80% {
         transform: none;
-        animation-timing-function: ease-in;
+        animation-timing-function: cubic-bezier(0.315, 0, 0.66, 0.401);
       }
-      95%,
+      84.06% {
+        transform: translateX(-12.5px);
+        animation-timing-function: cubic-bezier(0.339, 0.294, 0.675, 0.635);
+      }
+      86.06% {
+        transform: translateX(-25px);
+        animation-timing-function: cubic-bezier(0.547, 0.43, 1, 1);
+      }
+      92%,
       100% {
-        transform: translateX(-200px);
+        transform: translateX(-290px);
       }
     }
     @keyframes mid-moves {
@@ -64,11 +78,19 @@
       25%,
       80% {
         transform: none;
-        animation-timing-function: ease-in;
+        animation-timing-function: cubic-bezier(0.315, 0, 0.66, 0.401);
       }
-      92.5%,
+      84.06% {
+        transform: translateX(-12.5px);
+        animation-timing-function: cubic-bezier(0.339, 0.294, 0.675, 0.635);
+      }
+      86.06% {
+        transform: translateX(-75px);
+        animation-timing-function: cubic-bezier(0.547, 0.43, 1, 1);
+      }
+      92%,
       100% {
-        transform: translateX(-290px);
+        transform: translateX(-340px);
       }
     }
     @keyframes front-moves {
@@ -80,9 +102,17 @@
       40%,
       80% {
         transform: none;
-        animation-timing-function: ease-in;
+        animation-timing-function: cubic-bezier(0.315, 0, 0.66, 0.401);
       }
-      90%,
+      84.06% {
+        transform: translateX(-62.5px);
+        animation-timing-function: cubic-bezier(0.339, 0.294, 0.675, 0.635);
+      }
+      86.06% {
+        transform: translateX(-125px);
+        animation-timing-function: cubic-bezier(0.547, 0.43, 1, 1);
+      }
+      92%,
       100% {
         transform: translateX(-390px);
       }
