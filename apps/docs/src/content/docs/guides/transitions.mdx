@@ -21,7 +21,7 @@ Pick a stack-level preset, then push and pop screens.
   <TransitionsDemo client:visible />
 </LiveExample>
 
-The built-in presets are `slide-inline`, `slide-opposite`, `slide-up`, `slide-down`, `fade`, `fade-scale`, and `none`.
+The built-in presets are `slide-inline`, `slide-opposite`, `slide-up`, `slide-down`, `fade`, `fade-scale`, and `none`. Their directions assume a stack anchored to the left or top edge; the viewport's [`anchor`](/flow-stack/guides/viewport/#layout-and-direction) mirrors them for a stack anchored right or bottom.
 
 ## Where a transition comes from
 
@@ -69,7 +69,7 @@ A `NavigationTransitionSpec` starts from an optional `preset` baseline, and expl
 
 ## Resolving transitions dynamically
 
-Pass a `NavigationTransitionResolver` function where a transition is accepted. It receives the action type, direction, the leaving and entering entries, the stack depth, and the viewport anchor, and returns a spec, a preset name, or `undefined` to defer to the next level.
+Pass a `NavigationTransitionResolver` function where a transition is accepted. It receives the action type, direction, the leaving and entering entries, the stack depth, and the viewport's anchor and orientation, and returns a spec, a preset name, or `undefined` to defer to the next level.
 
 ```tsx
 const transition: NavigationTransitionResolver = (context) =>

@@ -5,8 +5,12 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { NavigationStackProvider } from '../../../src/components/NavigationStackProvider';
 import { NavigationStackViewport } from '../../../src/components/NavigationStackViewport';
 import type {
+  NavigationAnchor,
+  NavigationOrientation,
   NavigationStackState,
+  NavigationTransitionLifecycleContext,
   NavigationTransitionPresetName,
+  NavigationTransitionResolver,
 } from '../../../src/core/public';
 import { useNavigationStack } from '../../../src/hooks/useNavigationStack';
 import { simpleRegistry } from '../../fixtures/routes';
@@ -132,6 +136,50 @@ function FocusStack({
       />
     </NavigationStackProvider>
   );
+}
+
+function AnchorStack({
+  anchor,
+  orientation,
+  transition,
+  onTransitionStart,
+  withViewport = true,
+}: {
+  anchor?: NavigationAnchor;
+  orientation?: NavigationOrientation;
+  transition?: NavigationTransitionPresetName | NavigationTransitionResolver;
+  onTransitionStart?: (context: NavigationTransitionLifecycleContext) => void;
+  withViewport?: boolean;
+}): ReactNode {
+  return (
+    <NavigationStackProvider
+      id="test"
+      routes={simpleRegistry}
+      initialRoute={{ name: 'Home' }}
+      transition={transition}
+      onTransitionStart={onTransitionStart}
+    >
+      <ActionButtons />
+      {withViewport && (
+        <NavigationStackViewport anchor={anchor} orientation={orientation} />
+      )}
+    </NavigationStackProvider>
+  );
+}
+
+/** The from and to transforms of the injected keyframes for a scene phase. */
+function sceneTransforms(phase: 'enter' | 'exit'): {
+  from: string | undefined;
+  to: string | undefined;
+} {
+  const css = document.querySelector('style')?.textContent ?? '';
+  const block = css
+    .split(/\n\}/)
+    .find((b) => b.includes(`@keyframes fs-kf-${phase}-`));
+  return {
+    from: /from \{ transform: ([^;]+);/.exec(block ?? '')?.[1],
+    to: /to \{ transform: ([^;]+);/.exec(block ?? '')?.[1],
+  };
 }
 
 describe('NavigationStackViewport', () => {
@@ -405,6 +453,114 @@ describe('NavigationStackViewport', () => {
 
       expect(screen.getByTestId('scene-Home').dataset.active).toBe('false');
       expect(screen.getByTestId('scene-Detail').dataset.active).toBe('true');
+    });
+  });
+
+  describe('anchor and orientation', () => {
+    async function push(): Promise<void> {
+      await act(async () => {
+        screen.getByTestId('push-detail').click();
+      });
+    }
+
+    it('plays slides as defined when anchored left, the default', async () => {
+      render(<AnchorStack />);
+      await push();
+      expect(sceneTransforms('enter').from).toBe('translateX(100%)');
+    });
+
+    it('mirrors horizontal slides when anchored right', async () => {
+      render(<AnchorStack anchor="right" />);
+      await push();
+      expect(sceneTransforms('enter').from).toBe('translateX(-100%)');
+      expect(sceneTransforms('exit').to).toBe('translateX(100%)');
+    });
+
+    it('mirrors the way back when anchored right', async () => {
+      render(<AnchorStack anchor="right" />);
+      await push();
+      act(() => {
+        vi.advanceTimersByTime(300);
+      });
+      await act(async () => {
+        screen.getByTestId('pop').click();
+      });
+      expect(sceneTransforms('enter').from).toBe('translateX(100%)');
+      expect(sceneTransforms('exit').to).toBe('translateX(-100%)');
+    });
+
+    it('mirrors every level, including a stack-level preset', async () => {
+      render(<AnchorStack anchor="right" transition="slide-opposite" />);
+      await push();
+      expect(sceneTransforms('enter').from).toBe('translateX(100%)');
+    });
+
+    it('makes the default slide vertical when anchored top', async () => {
+      render(<AnchorStack anchor="top" />);
+      await push();
+      expect(sceneTransforms('enter').from).toBe('translateY(100%)');
+    });
+
+    it('mirrors vertical slides when anchored bottom', async () => {
+      render(<AnchorStack anchor="bottom" />);
+      await push();
+      expect(sceneTransforms('enter').from).toBe('translateY(-100%)');
+    });
+
+    it('lets orientation override the axis the anchor infers', async () => {
+      render(<AnchorStack anchor="top" orientation="horizontal" />);
+      await push();
+      expect(sceneTransforms('enter').from).toBe('translateX(100%)');
+    });
+
+    it("gives resolvers and the transition state the viewport's anchor and orientation", async () => {
+      const resolver = vi.fn<NavigationTransitionResolver>(() => undefined);
+      const onTransitionStart =
+        vi.fn<(context: NavigationTransitionLifecycleContext) => void>();
+      render(
+        <AnchorStack
+          anchor="right"
+          transition={resolver}
+          onTransitionStart={onTransitionStart}
+        />,
+      );
+      await push();
+      expect(resolver).toHaveBeenCalledWith(
+        expect.objectContaining({ anchor: 'right', orientation: 'horizontal' }),
+      );
+      expect(onTransitionStart.mock.lastCall?.[0].transition).toMatchObject({
+        anchor: 'right',
+        orientation: 'horizontal',
+      });
+    });
+
+    it('uses a changed anchor for the next transition', async () => {
+      const resolver = vi.fn<NavigationTransitionResolver>(() => undefined);
+      const { rerender } = render(<AnchorStack transition={resolver} />);
+      rerender(<AnchorStack anchor="right" transition={resolver} />);
+      await push();
+      expect(resolver).toHaveBeenLastCalledWith(
+        expect.objectContaining({ anchor: 'right' }),
+      );
+      expect(sceneTransforms('enter').from).toBe('translateX(-100%)');
+    });
+
+    it('resolves with auto once the viewport unmounts', async () => {
+      const resolver = vi.fn<NavigationTransitionResolver>(() => undefined);
+      const { rerender } = render(
+        <AnchorStack anchor="right" transition={resolver} />,
+      );
+      rerender(
+        <AnchorStack
+          anchor="right"
+          transition={resolver}
+          withViewport={false}
+        />,
+      );
+      await push();
+      expect(resolver).toHaveBeenLastCalledWith(
+        expect.objectContaining({ anchor: 'auto', orientation: 'auto' }),
+      );
     });
   });
 });

@@ -12,6 +12,7 @@ export interface ResolvedAnchorAnimation {
 
 export function resolveAnchorAnimation(
   anchor: NavigationAnchor,
+  // eslint-disable-next-line @typescript-eslint/no-deprecated -- supported until the next major version
   policy: NavigationAnchorAnimationPolicy = 'follow-anchor',
 ): ResolvedAnchorAnimation {
   if (policy === 'fade-only') {
