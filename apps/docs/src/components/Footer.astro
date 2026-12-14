@@ -1,0 +1,83 @@
+---
+// Starlight's footer (the edit link, the previous and next pages, and the Starlight credit),
+// followed by a strip on every page: the copyright and license, and links to the npm package
+// and the issue tracker.
+import StarlightFooter from '@astrojs/starlight/components/Footer.astro';
+
+import license from '../../../../LICENSE?raw';
+import {
+  author,
+  licenseName,
+  licenseUrl,
+  newIssueUrl,
+  npmPackageUrl,
+} from '../site';
+
+// The year comes from the license's copyright line, so the footer and LICENSE always agree.
+const copyrightYear = /Copyright \(c\) (\d{4})/.exec(license)?.[1];
+if (!copyrightYear) {
+  throw new Error(
+    'LICENSE has no "Copyright (c) <year>" line for the docs footer.',
+  );
+}
+---
+
+<StarlightFooter />
+
+<div class="site-footer">
+  <p>
+    © {copyrightYear} <a href={author.url}>{author.name}</a>.
+    Released under the <a href={licenseUrl}>{licenseName}</a>.
+  </p>
+  <nav aria-label="Project links">
+    <ul>
+      <li><a href={npmPackageUrl}>npm</a></li>
+      <li><a href={newIssueUrl}>Report an issue</a></li>
+    </ul>
+  </nav>
+</div>
+
+<style>
+  .site-footer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.5rem 1.5rem;
+    margin-top: 1rem;
+    padding-top: 1.5rem;
+    border-top: 1px solid var(--sl-color-hairline);
+    color: var(--sl-color-gray-3);
+    font-size: var(--sl-text-xs);
+  }
+
+  .site-footer p {
+    margin: 0;
+  }
+
+  .site-footer ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 1.25rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .site-footer a {
+    color: var(--sl-color-gray-2);
+    text-decoration: none;
+  }
+
+  /* Links inside the sentence are underlined, so they don't rely on color alone. */
+  .site-footer p a {
+    text-decoration: underline;
+    text-decoration-color: var(--sl-color-gray-5);
+    text-underline-offset: 0.2em;
+  }
+
+  .site-footer a:hover,
+  .site-footer a:focus-visible {
+    color: var(--sl-color-text-accent);
+  }
+</style>

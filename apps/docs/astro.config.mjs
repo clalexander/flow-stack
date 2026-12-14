@@ -58,8 +58,14 @@ export default defineConfig({
       social: [{ icon: 'github', label: 'GitHub', href: repository }],
       editLink: { baseUrl: `${repository}/edit/dev/apps/docs/` },
       customCss: ['./src/styles/theme.css'],
-      // Shows the library version beside the title, on top of the Nova theme's own title.
-      components: { SiteTitle: './src/components/SiteTitle.astro' },
+      // Shows the Built with Starlight link at the foot of every page.
+      credits: true,
+      components: {
+        // Shows the library version beside the title, on top of the Nova theme's own title.
+        SiteTitle: './src/components/SiteTitle.astro',
+        // Adds the copyright, license, and project links below Starlight's own footer.
+        Footer: './src/components/Footer.astro',
+      },
       sidebar: [
         {
           label: 'Getting started',
