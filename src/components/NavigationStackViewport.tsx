@@ -140,6 +140,23 @@ export interface NavigationStackViewportProps {
   onTransitionEnd?: (context: NavigationTransitionLifecycleContext) => void;
 }
 
+/** The viewport's own scene element for `entryKey`, not one of a nested stack's. */
+function findSceneElement(
+  container: HTMLElement | null,
+  entryKey: string | undefined,
+): HTMLElement | null {
+  if (!container || entryKey === undefined) {
+    return null;
+  }
+
+  const scene = Array.from(container.children).find(
+    (child) =>
+      child instanceof HTMLElement &&
+      child.dataset.navigationEntryKey === entryKey,
+  );
+  return scene instanceof HTMLElement ? scene : null;
+}
+
 function resolvePhase(
   entry: NavigationEntry,
   index: number,
@@ -245,8 +262,13 @@ export function NavigationStackViewport(
     if (propsRef.current.restoreFocusOnBack && isBackward) {
       restoreNavigationFocus(containerRef.current);
     } else {
+      // Search only the incoming scene: while the transition runs, the outgoing scene is
+      // mounted too, and on a push it comes first in the DOM.
+      const { entries, activeIndex } = stateRef.current;
       applyNavigationFocus({
-        container: containerRef.current,
+        container:
+          findSceneElement(containerRef.current, entries[activeIndex]?.key) ??
+          containerRef.current,
         behavior: 'auto',
       });
     }

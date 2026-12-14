@@ -240,6 +240,18 @@ describe('NavigationStackViewport', () => {
       expect(document.activeElement).toBe(document.body);
     });
 
+    it('focuses the incoming scene after a push, not the outgoing one', async () => {
+      render(<FocusStack />);
+
+      await act(async () => {
+        screen.getByTestId('push-detail').click();
+      });
+
+      // Both scenes are mounted while the transition runs.
+      expect(screen.getByTestId('focus-Home')).toBeTruthy();
+      expect(document.activeElement).toBe(screen.getByTestId('focus-Detail'));
+    });
+
     it('focuses the incoming scene after a pop', async () => {
       render(<FocusStack />);
 
