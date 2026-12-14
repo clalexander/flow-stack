@@ -3,7 +3,7 @@ import { fileURLToPath } from 'node:url';
 
 import react from '@astrojs/react';
 import starlight from '@astrojs/starlight';
-import { defineConfig } from 'astro/config';
+import { defineConfig, fontProviders } from 'astro/config';
 import starlightLinksValidator from 'starlight-links-validator';
 import starlightThemeNova from 'starlight-theme-nova';
 import starlightTypeDoc, { typeDocSidebarGroup } from 'starlight-typedoc';
@@ -47,6 +47,17 @@ export default defineConfig({
   site: 'https://clalexander.github.io',
   base,
   redirects,
+  // The display typeface of the home page title (src/components/Hero.astro). Astro downloads it
+  // at build time and serves it with the site.
+  fonts: [
+    {
+      provider: fontProviders.google(),
+      name: 'Space Grotesk',
+      cssVariable: '--font-display',
+      weights: [700],
+      styles: ['normal'],
+    },
+  ],
   integrations: [
     starlight({
       title: 'Flow Stack',
@@ -66,6 +77,8 @@ export default defineConfig({
         SiteTitle: './src/components/SiteTitle.astro',
         // Adds the copyright, license, issue link, and Starlight credit below Starlight's footer.
         Footer: './src/components/Footer.astro',
+        // Adds a backdrop behind the home page hero and sets its title in the display typeface.
+        Hero: './src/components/Hero.astro',
       },
       sidebar: [
         {
