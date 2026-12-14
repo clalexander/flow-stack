@@ -70,18 +70,26 @@ export interface NavigationStackViewportProps {
    */
   stackId?: NavigationStackId;
   /**
-   * The edge of the viewport from which scenes enter and exit.
+   * The edge of the viewport the stack is anchored to. Pushed scenes enter from the opposite
+   * edge: `'right'` mirrors horizontal movement and `'bottom'` mirrors vertical movement, for
+   * every transition. See `NavigationAnchor`.
    * @default 'left'
    */
   anchor?: NavigationAnchor;
   /**
-   * The scroll axis of the slide animation. Inferred from `anchor` when omitted.
+   * The axis of the default slide, used when no action, route, or stack transition applies.
+   * Inferred from `anchor` when omitted or `'auto'`: vertical for `'top'` and `'bottom'`,
+   * otherwise horizontal.
    */
   orientation?: NavigationOrientation;
   /**
-   * How the animation direction and orientation are derived from the `anchor`.
+   * How the `direction` that `useNavigationTransitions` reports while no transition runs is
+   * derived from the `anchor`.
    * @default 'follow-anchor'
+   * @deprecated It changes no animation. Use `anchor` and transitions instead. It will be
+   * removed in the next major version.
    */
+  // eslint-disable-next-line @typescript-eslint/no-deprecated -- supported until the next major version
   anchorAnimationPolicy?: NavigationAnchorAnimationPolicy;
   /**
    * Custom scene renderer. When provided, replaces the default `NavigationStackScene`.
@@ -234,9 +242,27 @@ export function NavigationStackViewport(
   stateRef.current = state;
 
   const anchor = props.anchor ?? 'left';
-  const { orientation: anchorOrientation, direction: anchorDirection } =
-    resolveAnchorAnimation(anchor, props.anchorAnimationPolicy);
-  const orientation = props.orientation ?? anchorOrientation;
+  const { direction: anchorDirection } = resolveAnchorAnimation(
+    anchor,
+    // eslint-disable-next-line @typescript-eslint/no-deprecated -- supported until the next major version
+    props.anchorAnimationPolicy,
+  );
+  // The anchor alone infers the orientation: the deprecated policy changes no animation.
+  const orientation =
+    props.orientation === undefined || props.orientation === 'auto'
+      ? resolveAnchorAnimation(anchor).orientation
+      : props.orientation;
+
+  // Report the anchor and orientation to the provider, which resolves each transition with
+  // them: a resolver sees them, and the orientation picks the default slide's axis.
+  const registerViewportLayout =
+    stackContext?.controller === controller
+      ? stackContext.registerViewportLayout
+      : undefined;
+  useEffect(
+    () => registerViewportLayout?.({ anchor, orientation }),
+    [registerViewportLayout, anchor, orientation],
+  );
   const reducedMotion = props.reducedMotion ?? 'system';
   const mountStrategy = props.mountStrategy ?? 'active-only';
   const overflowBehavior = props.overflowBehavior ?? 'clip';
@@ -430,6 +456,7 @@ export function NavigationStackViewport(
         phase,
         direction,
         entryIndex,
+        anchor,
       );
       const curve =
         phase === 'enter'
@@ -467,6 +494,7 @@ export function NavigationStackViewport(
     renderableEntries,
     state.entries,
     state.activeIndex,
+    anchor,
   ]);
 
   const ariaAttrs = getNavigationViewportAriaAttributes(

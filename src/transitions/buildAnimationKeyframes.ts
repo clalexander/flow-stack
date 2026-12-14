@@ -1,4 +1,5 @@
 import type {
+  NavigationAnchor,
   NavigationDirection,
   NavigationTransitionCurveToken,
   NavigationTransitionSpec,
@@ -24,6 +25,15 @@ function negateValue(value: number | string): number | string {
     return value;
   }
   return str.startsWith('-') ? str.slice(1) : `-${str}`;
+}
+
+/**
+ * Whether the anchor mirrors movement along the axis. Pushed scenes enter from the edge
+ * opposite the anchor: the presets assume a stack anchored left or top, so a stack anchored
+ * right mirrors horizontal movement, and one anchored bottom mirrors vertical movement.
+ */
+function isMirroredAxis(anchor: NavigationAnchor, axis: 'x' | 'y'): boolean {
+  return axis === 'x' ? anchor === 'right' : anchor === 'bottom';
 }
 
 function slugify(value: number | string | null | undefined): string {
@@ -120,6 +130,8 @@ export function resolveEasingCSS(
  * Animation values are derived from `spec.translate`, `spec.opacity`, and `spec.scale`.
  * When `spec.reverseOnBack` is `true` and `direction` is `'backward'`, the translate
  * direction is inverted so the previous screen re-enters from the correct side.
+ * An `anchor` of `'right'` mirrors horizontal movement, and `'bottom'` mirrors vertical
+ * movement, so pushed scenes enter from the edge opposite the anchor.
  *
  * The keyframe name is derived from the effective from/to values, making it deterministic
  * across renders — the same animation configuration always produces the same name so that
@@ -132,6 +144,7 @@ export function buildAnimationKeyframes(
   phase: 'enter' | 'exit',
   direction: NavigationDirection,
   sceneIndex: number,
+  anchor: NavigationAnchor = 'left',
 ): AnimationKeyframeResult | null {
   // Merge preset base values so e.g. { preset: 'slide-inline', duration: 500 } gets the
   // translate/opacity/scale fields from the preset when they are not explicitly overridden.
@@ -175,8 +188,11 @@ export function buildAnimationKeyframes(
   let scaleTo: number | undefined;
 
   if (hasTranslate) {
-    const rawFrom = spec.translate?.from ?? '100%';
-    const rawTo = spec.translate?.to ?? '0%';
+    const isMirrored = isMirroredAxis(anchor, axis);
+    const specFrom = spec.translate?.from ?? '100%';
+    const specTo = spec.translate?.to ?? '0%';
+    const rawFrom = isMirrored ? negateValue(specFrom) : specFrom;
+    const rawTo = isMirrored ? negateValue(specTo) : specTo;
 
     if (phase === 'enter') {
       // Forward: enter from spec.from direction.

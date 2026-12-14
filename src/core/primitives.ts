@@ -21,13 +21,25 @@ export type NavigationParams = Record<string, unknown>;
 export type NavigationMeta = Record<string, unknown>;
 
 /**
- * The anchor edge of the viewport — determines which side scenes slide in/out from.
- * `'auto'` defers to the viewport's `anchorAnimationPolicy` calculation.
+ * The edge of the viewport the stack is anchored to. Pushed scenes enter from the opposite
+ * edge, and going back returns toward the anchor. Transitions are defined for a stack anchored
+ * left or top, so:
+ * - `'left'` and `'top'` play them as defined: `slide-inline` enters from the right and
+ *   `slide-up` from the bottom.
+ * - `'right'` mirrors horizontal movement, so `slide-inline` enters from the left.
+ * - `'bottom'` mirrors vertical movement, so `slide-up` enters from the top.
+ * - `'center'` and `'auto'` mirror nothing.
+ *
+ * `'top'` and `'bottom'` also make the default slide vertical (see `NavigationOrientation`).
  */
 export type NavigationAnchor =
   'left' | 'right' | 'top' | 'bottom' | 'center' | 'auto';
 
-/** The scroll axis of the transition animation. `'auto'` is resolved from the `anchor`. */
+/**
+ * The axis of the default slide, used when no action, route, or stack transition applies:
+ * `'horizontal'` uses `slide-inline` and `'vertical'` uses `slide-up`. `'auto'` is resolved
+ * from the viewport's `anchor`.
+ */
 export type NavigationOrientation = 'horizontal' | 'vertical' | 'auto';
 
 /**
@@ -85,6 +97,10 @@ export type NavigationReducedMotionPreference = 'system' | 'always' | 'never';
  * - `'fixed-forward'` — always forward regardless of anchor.
  * - `'fixed-backward'` — always backward regardless of anchor.
  * - `'fade-only'` — direction is `'neutral'` and orientation is `'auto'` (no slide).
+ *
+ * @deprecated It changes no animation: it only sets the `direction` that
+ * `useNavigationTransitions` reports while no transition runs. Use the viewport's `anchor` and
+ * transitions instead. It will be removed in the next major version.
  */
 export type NavigationAnchorAnimationPolicy =
   | 'follow-anchor'

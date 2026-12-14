@@ -10,7 +10,10 @@ import {
 } from 'react';
 
 import { applyReducedMotionToTransition } from '../a11y/reducedMotion';
-import { NavigationStackContext } from '../context/NavigationStackContext';
+import {
+  NavigationStackContext,
+  type NavigationViewportLayout,
+} from '../context/NavigationStackContext';
 import { NavigationStackRegistryContext } from '../context/NavigationStackRegistryContext';
 import { createInitialState } from '../controller/createInitialState';
 import { navigationReducer } from '../controller/navigationReducer';
@@ -499,6 +502,12 @@ function computeDefaultAction(
   return { nextState, nextEntry, nextRoute };
 }
 
+/** The layout transitions resolve with while no viewport renders the stack. */
+const AUTO_VIEWPORT_LAYOUT: NavigationViewportLayout = {
+  anchor: 'auto',
+  orientation: 'auto',
+};
+
 function applyTransitionToState(
   nextState: NavigationStackState,
   action: NavigationAction,
@@ -509,14 +518,16 @@ function applyTransitionToState(
   stackId: NavigationStackId,
   stackTransition: NavigationStackProviderBaseProps['transition'],
   reducedMotion: NavigationReducedMotionPreference,
+  viewportLayout: NavigationViewportLayout,
 ): NavigationStackState {
+  const { anchor, orientation } = viewportLayout;
   const rawSpec = resolveTransition({
     action,
     fromEntry: currentEntry,
     toEntry: nextEntry,
     depth: nextState.entries.length,
-    anchor: 'auto',
-    orientation: 'auto',
+    anchor,
+    orientation,
     presentation: resolvePresentation(nextRoute),
     reducedMotion,
     stackTransition,
@@ -537,8 +548,8 @@ function applyTransitionToState(
     transition: createTransitionRuntimeState({
       action,
       direction,
-      anchor: 'auto',
-      orientation: 'auto',
+      anchor,
+      orientation,
       fromEntry: currentEntry,
       toEntry: nextEntry,
       spec,
@@ -606,6 +617,20 @@ export function NavigationStackProvider(
 
   const propsRef = useRef<NavigationStackProviderProps>(props);
   propsRef.current = props;
+
+  // The viewport reports its anchor and orientation here, so transitions resolve with them.
+  const viewportLayoutRef = useRef<NavigationViewportLayout | null>(null);
+  const registerViewportLayout = useCallback(
+    (layout: NavigationViewportLayout): (() => void) => {
+      viewportLayoutRef.current = layout;
+      return () => {
+        if (viewportLayoutRef.current === layout) {
+          viewportLayoutRef.current = null;
+        }
+      };
+    },
+    [],
+  );
 
   const commitState = useCallback((nextState: NavigationStackState): void => {
     const p = propsRef.current;
@@ -736,6 +761,7 @@ export function NavigationStackProvider(
           p.id,
           p.transition,
           p.reducedMotion ?? 'system',
+          viewportLayoutRef.current ?? AUTO_VIEWPORT_LAYOUT,
         );
       }
 
@@ -882,7 +908,9 @@ export function NavigationStackProvider(
 
   return (
     <NavigationStackRegistryContext.Provider value={registry}>
-      <NavigationStackContext.Provider value={{ controller, routes }}>
+      <NavigationStackContext.Provider
+        value={{ controller, routes, registerViewportLayout }}
+      >
         {props.children}
       </NavigationStackContext.Provider>
     </NavigationStackRegistryContext.Provider>

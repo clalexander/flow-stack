@@ -19,11 +19,20 @@ The viewport uses `width: 100%`, `height: 100%`, and `position: relative`. Give 
 
 ## Layout and direction
 
-| Prop                    | Purpose                                                                                                   |
-| ----------------------- | --------------------------------------------------------------------------------------------------------- |
-| `anchor`                | Edge scenes slide in/out from: `left` \| `right` \| `top` \| `bottom` \| `center` \| `auto`.              |
-| `orientation`           | Scroll axis of the animation; inferred from `anchor` when omitted.                                        |
-| `anchorAnimationPolicy` | How direction/orientation are derived from `anchor` (e.g. `follow-anchor`, `invert-anchor`, `fade-only`). |
+| Prop                    | Purpose                                                                                                                                                                                                                                       |
+| ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `anchor`                | The edge the stack is anchored to: `left` (default), `right`, `top`, `bottom`, `center`, or `auto`. Pushed scenes enter from the opposite edge.                                                                                               |
+| `orientation`           | The axis of the default slide, used when no action, route, or stack transition applies: `horizontal` (`slide-inline`) or `vertical` (`slide-up`). Inferred from `anchor` when omitted: vertical for `top` and `bottom`, otherwise horizontal. |
+| `anchorAnimationPolicy` | Deprecated. It changes no animation, and it will be removed in the next major version.                                                                                                                                                        |
+
+Transitions are defined for a stack anchored left or top. Anchored `right`, the viewport mirrors horizontal movement, so `slide-inline` enters from the left. Anchored `bottom`, it mirrors vertical movement, so `slide-up` enters from the top. Mirroring applies to every transition, presets and custom specs, whatever level they come from, so resolvers don't need to account for the anchor.
+
+```tsx
+// A panel docked to the right edge: pushed screens enter from the left.
+<NavigationStackViewport anchor="right" />
+```
+
+Transition resolvers receive the viewport's `anchor` and `orientation`, and the transition state that `onTransitionStart` and `useNavigationTransitions` report carries them too.
 
 ## Mounting and clipping
 
