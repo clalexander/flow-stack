@@ -42,6 +42,17 @@ const routes = [
 nav.push('article', { slug: 'intro' }, { transition: 'slide-up' });
 ```
 
+The route level belongs to the route being navigated to. A push uses the transition of the screen that enters, and a pop uses the transition of the screen it returns to, not the one that leaves. To make a pop reverse the way the leaving screen entered, return that screen's transition from a stack-level resolver. Slide presets set `reverseOnBack`, so the backward direction plays them in reverse:
+
+```tsx
+const transition: NavigationTransitionResolver = (context) =>
+  context.actionType === 'pop' && context.fromEntry?.routeName === 'preferences'
+    ? 'slide-up'
+    : undefined;
+```
+
+This applies only when the screen it returns to has no route-level transition of its own, which takes priority. The [advanced example](/flow-stack/examples/advanced/) does this for each route with a route-level transition.
+
 Timing fields (`duration`, `easing`, `enterCurve`, `exitCurve`, `stagger`) and style fields (`preset`, `translate`, `opacity`, `scale`) are merged independently, so you can mix a string preset at the route level with a custom duration at the stack level.
 
 ## Custom specs
