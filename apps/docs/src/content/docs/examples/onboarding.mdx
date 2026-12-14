@@ -1,0 +1,62 @@
+---
+title: Onboarding walkthrough
+description: Build a multi-step onboarding flow in React with Flow Stack. Next and Back push and pop steps, answers survive going back, a progress bar reads the stack, and finishing resets the stack so Back cannot reopen the flow.
+sidebar:
+  order: 4
+---
+
+import LiveExample from '../../../components/LiveExample.astro';
+import { OnboardingDemo } from '../../../demos/OnboardingDemo';
+
+An onboarding walkthrough is a short stack of steps. Next pushes the following step, Back pops to the previous one, and finishing replaces the whole stack with a done screen, so Back cannot return into a finished flow. With Flow Stack, the walkthrough fits in any container, such as a modal or a side panel, and a progress bar outside the viewport reads the same stack.
+
+<LiveExample
+  label="Onboarding walkthrough"
+  source="apps/docs/src/demos/OnboardingDemo.tsx"
+>
+  <OnboardingDemo client:visible />
+</LiveExample>
+
+## How it works
+
+### Next and Back are push and pop
+
+Each step is a route. **Next** calls `nav.push()` with the following step, and **Back** calls `nav.pop()`. The stack's default slide transition moves forward on a push and backward on a pop.
+
+### Answers outlive their steps
+
+By default the viewport keeps only the active screen mounted (`mountStrategy="active-only"`), so a step unmounts when the user goes back past it. The answers live above the provider, in React context, so a step shows what the user entered when it mounts again.
+
+### Progress outside the viewport
+
+Outside a screen, `useNavigationEntry()` returns the active entry. The progress bar maps its route name to a step number, and it sits outside `NavigationStackViewport`, so it stays in place while the steps slide.
+
+### Finish with a reset
+
+**Finish** replaces every entry with the done screen and overrides the transition for that one action:
+
+```tsx
+nav.reset([{ name: 'done', params: done }], { transition: 'fade-scale' });
+```
+
+After the reset the stack holds only the done screen, so there is nothing to go back to. The done screen reads the answers from its own params, which keeps its text the same while it animates out after **Start over** clears the answers.
+
+### Start over in reverse
+
+**Start over** resets to the first step and plays the backward animation, as Back would:
+
+```tsx
+nav.reset([{ name: 'welcome' }], { direction: 'backward' });
+```
+
+## Adapt it
+
+- **Block a step until it is complete:** the demo disables **Next** until the name is filled in. To block every way of leaving a step instead, give its route a `canLeave` guard, as in [Guards and matchers](/flow-stack/guides/guards-and-matchers/).
+- **Skip optional steps:** push the step after next. To keep a step out of the Back path, `replace` it with the next step instead of pushing.
+- **Save progress:** keep the answers wherever the rest of your app keeps state. To resume, pass the steps up to the saved one as `initialEntries`, so Back still works.
+
+## API used
+
+- [`useNavigationStack`](/flow-stack/api/functions/usenavigationstack/): `push`, `pop`, and `reset`.
+- [`useNavigationEntry`](/flow-stack/api/functions/usenavigationentry/): the active route for the progress bar.
+- [`NavigationActionOptions`](/flow-stack/api/interfaces/navigationactionoptions/): the `transition` and `direction` overrides.
