@@ -15,12 +15,11 @@ import {
 } from 'flow-stack';
 import { useMemo, useState, type ReactNode } from 'react';
 
-// Each level of transition this example demonstrates uses a preset the others don't, so you
-// can tell them apart:
-// - Stack resolver: a horizontal slide (`slide-inline`, or `slide-opposite` when anchored right).
+// The levels of transition this example demonstrates:
+// - Default: the stack resolver applies the preset chosen in the panel, `slide-inline` at first,
+//   to every transition that no route or action overrides.
 // - Route level: articles fade and preferences slide up.
 // - Action level: one button overrides an article's fade with a slide down.
-// - Pop to root: chosen in the panel, `fade-scale` at first.
 
 /** Route-level transitions by route name. The stack resolver reuses them for pops. */
 const ROUTE_TRANSITIONS: Readonly<
@@ -32,6 +31,16 @@ const ROUTE_TRANSITIONS: Readonly<
 
 /** The action-level override for one push of an article. */
 const OVERRIDE_TRANSITION: NavigationTransitionPresetName = 'slide-down';
+
+/** Anchored right, horizontal slides run the other way. */
+const MIRRORED_PRESETS: Readonly<
+  Partial<
+    Record<NavigationTransitionPresetName, NavigationTransitionPresetName>
+  >
+> = {
+  'slide-inline': 'slide-opposite',
+  'slide-opposite': 'slide-inline',
+};
 
 function toTitleCase(s: string): string {
   return s
@@ -126,7 +135,7 @@ function HomeScreen({ isRoot, index }: NavigationScreenRenderProps) {
       <div style={buttonGroupStyle}>
         <NavigateButton
           label="Open category"
-          level="Stack resolver: horizontal slide"
+          level="Default transition"
           onClick={() => navigation.push('category', { name: 'Guides' })}
         />
 
@@ -167,8 +176,8 @@ function CategoryScreen({
       index={index}
     >
       <p style={textStyle}>
-        Categories have no route-level transition, so the stack resolver&rsquo;s
-        horizontal slide moves them in and out.
+        Categories have no route-level transition, so the default transition
+        chosen in the panel moves them in and out.
       </p>
 
       <div style={buttonGroupStyle}>
@@ -264,8 +273,8 @@ function ControlsPanel({
   onReducedMotionChange,
   duration,
   onDurationChange,
-  popToRootPreset,
-  onPopToRootPresetChange,
+  defaultPreset,
+  onDefaultPresetChange,
   lastTransition,
 }: {
   anchor: 'left' | 'right';
@@ -274,8 +283,8 @@ function ControlsPanel({
   onReducedMotionChange: (value: NavigationReducedMotionPreference) => void;
   duration: number;
   onDurationChange: (value: number) => void;
-  popToRootPreset: NavigationTransitionPresetName;
-  onPopToRootPresetChange: (value: NavigationTransitionPresetName) => void;
+  defaultPreset: NavigationTransitionPresetName;
+  onDefaultPresetChange: (value: NavigationTransitionPresetName) => void;
   lastTransition: NavigationTransitionRuntimeState | null;
 }) {
   const navigation = useNavigationStack();
@@ -288,13 +297,15 @@ function ControlsPanel({
         <h2 style={panelTitleStyle}>Controls</h2>
 
         <div style={{ ...buttonGroupStyle, marginTop: 0 }}>
-          <NavigateButton
-            label="Push article"
-            level={`Route level: ${ROUTE_TRANSITIONS.article}`}
+          <button
+            type="button"
+            style={buttonStyle}
             onClick={() =>
               navigation.push('article', { slug: 'from-controls' })
             }
-          />
+          >
+            Push article
+          </button>
 
           <button
             type="button"
@@ -314,15 +325,15 @@ function ControlsPanel({
         </div>
 
         <div style={controlGroupStyle}>
-          <label style={controlLabelStyle} htmlFor="pop-to-root-select">
-            Pop to root transition
+          <label style={controlLabelStyle} htmlFor="default-transition-select">
+            Default transition
           </label>
           <select
-            id="pop-to-root-select"
+            id="default-transition-select"
             style={selectStyle}
-            value={popToRootPreset}
+            value={defaultPreset}
             onChange={(e) =>
-              onPopToRootPresetChange(
+              onDefaultPresetChange(
                 e.target.value as NavigationTransitionPresetName,
               )
             }
@@ -435,22 +446,22 @@ function ExampleShell({
   anchor,
   reducedMotion,
   duration,
-  popToRootPreset,
+  defaultPreset,
   lastTransition,
   onAnchorChange,
   onReducedMotionChange,
   onDurationChange,
-  onPopToRootPresetChange,
+  onDefaultPresetChange,
 }: {
   anchor: 'left' | 'right';
   reducedMotion: NavigationReducedMotionPreference;
   duration: number;
-  popToRootPreset: NavigationTransitionPresetName;
+  defaultPreset: NavigationTransitionPresetName;
   lastTransition: NavigationTransitionRuntimeState | null;
   onAnchorChange: (value: 'left' | 'right') => void;
   onReducedMotionChange: (value: NavigationReducedMotionPreference) => void;
   onDurationChange: (value: number) => void;
-  onPopToRootPresetChange: (value: NavigationTransitionPresetName) => void;
+  onDefaultPresetChange: (value: NavigationTransitionPresetName) => void;
 }) {
   return (
     <div style={shellStyle}>
@@ -461,8 +472,8 @@ function ExampleShell({
         onReducedMotionChange={onReducedMotionChange}
         duration={duration}
         onDurationChange={onDurationChange}
-        popToRootPreset={popToRootPreset}
-        onPopToRootPresetChange={onPopToRootPresetChange}
+        defaultPreset={defaultPreset}
+        onDefaultPresetChange={onDefaultPresetChange}
         lastTransition={lastTransition}
       />
 
@@ -499,17 +510,13 @@ export function AdvancedExample() {
   const [reducedMotion, setReducedMotion] =
     useState<NavigationReducedMotionPreference>('system');
   const [duration, setDuration] = useState(250);
-  const [popToRootPreset, setPopToRootPreset] =
-    useState<NavigationTransitionPresetName>('fade-scale');
+  const [defaultPreset, setDefaultPreset] =
+    useState<NavigationTransitionPresetName>('slide-inline');
   const [lastTransition, setLastTransition] =
     useState<NavigationTransitionRuntimeState | null>(null);
 
   const transitionResolver = useMemo<NavigationTransitionResolver>(
     () => (context) => {
-      if (context.actionType === 'popToRoot') {
-        return { preset: popToRootPreset, duration };
-      }
-
       // A pop takes the route-level transition of the screen it returns to, and this one is
       // used only when that screen has none. Returning the leaving screen's own route-level
       // preset makes the pop play its entry in reverse.
@@ -520,12 +527,16 @@ export function AdvancedExample() {
         return { preset: leavingPreset, duration };
       }
 
+      // Everything else that no route or action overrides uses the chosen default.
       return {
-        preset: anchor === 'right' ? 'slide-opposite' : 'slide-inline',
+        preset:
+          anchor === 'right'
+            ? (MIRRORED_PRESETS[defaultPreset] ?? defaultPreset)
+            : defaultPreset,
         duration,
       };
     },
-    [anchor, duration, popToRootPreset],
+    [anchor, duration, defaultPreset],
   );
 
   return (
@@ -541,12 +552,12 @@ export function AdvancedExample() {
         anchor={anchor}
         reducedMotion={reducedMotion}
         duration={duration}
-        popToRootPreset={popToRootPreset}
+        defaultPreset={defaultPreset}
         lastTransition={lastTransition}
         onAnchorChange={setAnchor}
         onReducedMotionChange={setReducedMotion}
         onDurationChange={setDuration}
-        onPopToRootPresetChange={setPopToRootPreset}
+        onDefaultPresetChange={setDefaultPreset}
       />
     </NavigationStackProvider>
   );
