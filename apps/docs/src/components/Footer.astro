@@ -1,0 +1,95 @@
+---
+// Starlight's footer (the edit link and the previous and next pages), followed by a strip on
+// every page: the copyright and license, a link to the issue tracker, and the Starlight credit.
+// The credit is rendered here rather than with Starlight's `credits` option, which would place
+// it above the strip.
+import { Icon } from '@astrojs/starlight/components';
+import StarlightFooter from '@astrojs/starlight/components/Footer.astro';
+
+import license from '../../../../LICENSE?raw';
+import { author, licenseName, licenseUrl, newIssueUrl } from '../site';
+
+// The year comes from the license's copyright line, so the footer and LICENSE always agree.
+const copyrightYear = /Copyright \(c\) (\d{4})/.exec(license)?.[1];
+if (!copyrightYear) {
+  throw new Error(
+    'LICENSE has no "Copyright (c) <year>" line for the docs footer.',
+  );
+}
+---
+
+<StarlightFooter />
+
+<div class="site-footer">
+  <div class="site-footer-row">
+    <p>
+      © {copyrightYear} <a href={author.url}>{author.name}</a>.
+      Released under the <a href={licenseUrl}>{licenseName}</a>.
+    </p>
+    <a href={newIssueUrl}>Report an issue</a>
+  </div>
+  <a class="kudos" href="https://starlight.astro.build">
+    <Icon name="starlight" />
+    {Astro.locals.t('builtWithStarlight.label')}
+  </a>
+</div>
+
+<style>
+  .site-footer {
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+    margin-top: 1rem;
+    padding-top: 1.5rem;
+    border-top: 1px solid var(--sl-color-hairline);
+    color: var(--sl-color-gray-3);
+    font-size: var(--sl-text-xs);
+  }
+
+  .site-footer-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.5rem 1.5rem;
+  }
+
+  .site-footer p {
+    margin: 0;
+  }
+
+  .site-footer a {
+    color: var(--sl-color-gray-2);
+    text-decoration: none;
+  }
+
+  /* Links inside the sentence are underlined, so they don't rely on color alone. */
+  .site-footer p a {
+    text-decoration: underline;
+    text-decoration-color: var(--sl-color-gray-5);
+    text-underline-offset: 0.2em;
+  }
+
+  .site-footer a:hover,
+  .site-footer a:focus-visible {
+    color: var(--sl-color-text-accent);
+  }
+
+  /* Matches the credit Starlight's own footer shows with its `credits` option. */
+  .site-footer .kudos {
+    display: flex;
+    align-items: center;
+    gap: 0.5em;
+    margin-inline: auto;
+    color: var(--sl-color-gray-3);
+  }
+
+  .site-footer .kudos:hover,
+  .site-footer .kudos:focus-visible {
+    color: var(--sl-color-white);
+  }
+
+  .site-footer .kudos :global(svg) {
+    color: var(--sl-color-orange);
+  }
+</style>
