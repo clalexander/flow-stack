@@ -56,7 +56,7 @@ Verification has read-only repository permission, receives no secrets, and never
 
 `release.yml` calls `pages.yml` after its release job, so every push to `main` deploys once its release run succeeds, including docs-only changes that release nothing:
 
-- When the run published a release, Pages builds the new tag (for example `v1.2.3`), so the docs match the package on npm, including the new changelog entry.
+- When the run published a release, Pages builds the new tag (for example `v1.2.3`), so the docs match the package on npm, including the new changelog entry and the version beside the site title, which `apps/docs/src/site.ts` reads from the root `package.json`.
 - Otherwise it builds the pushed commit.
 
 The release commit's own push skips the release job, and therefore Pages: the previous run already deployed its tag. The `github-pages` environment accepts deployments from `main` only, and every deployment runs from `main`, whichever ref it builds. Deployments share the `pages` concurrency group and are never cancelled.
