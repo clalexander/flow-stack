@@ -1,0 +1,165 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400">
+  <!-- The logo's stacked screens, drawn as app screens. On load, two screens are pushed onto the
+       root, each sliding in from the edge while the screens below recede, and the depth dots fill.
+       The animation plays once, in about two seconds; with reduced motion, the final stack shows
+       at once. -->
+  <style>
+    .card {
+      animation: push 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+    }
+    .card-mid {
+      animation-delay: 0.5s;
+    }
+    .card-front {
+      animation-delay: 1.4s;
+    }
+    @keyframes push {
+      from {
+        transform: translateX(300px);
+      }
+      to {
+        transform: none;
+      }
+    }
+
+    /* The timeline below spans both pushes: the middle screen lands at 55% and the front at 100%. */
+    .face-root {
+      animation: root-recedes 2s both;
+    }
+    .face-mid {
+      animation: mid-recedes 2s both;
+    }
+    @keyframes root-recedes {
+      0%,
+      25% {
+        fill: #fff;
+      }
+      55%,
+      70% {
+        fill: #c7d2fe;
+      }
+      100% {
+        fill: #a5b4fc;
+      }
+    }
+    @keyframes mid-recedes {
+      0%,
+      70% {
+        fill: #fff;
+      }
+      100% {
+        fill: #c7d2fe;
+      }
+    }
+
+    .dot-2 {
+      animation: dot-2-fills 2s both;
+    }
+    .dot-3 {
+      animation: dot-3-fills 2s both;
+    }
+    @keyframes dot-2-fills {
+      0%,
+      50% {
+        opacity: 0;
+      }
+      55%,
+      100% {
+        opacity: 1;
+      }
+    }
+    @keyframes dot-3-fills {
+      0%,
+      95% {
+        opacity: 0;
+      }
+      100% {
+        opacity: 1;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .card,
+      .face-root,
+      .face-mid,
+      .dot-2,
+      .dot-3 {
+        animation: none;
+      }
+    }
+  </style>
+  <defs>
+    <linearGradient id="tile" x1="0" y1="0" x2="400" y2="400" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#6366f1" />
+      <stop offset="1" stop-color="#4338ca" />
+    </linearGradient>
+    <clipPath id="tile-clip">
+      <rect width="400" height="400" rx="56" />
+    </clipPath>
+    <filter id="shadow" x="-30%" y="-30%" width="160%" height="160%">
+      <feDropShadow dx="0" dy="10" stdDeviation="12" flood-color="#1e1b4b" flood-opacity="0.45" />
+    </filter>
+  </defs>
+
+  <rect width="400" height="400" rx="56" fill="url(#tile)" />
+  <g clip-path="url(#tile-clip)">
+    <circle cx="350" cy="30" r="150" fill="#fff" opacity="0.07" />
+    <circle cx="30" cy="390" r="130" fill="#312e81" opacity="0.3" />
+
+    <!-- Root screen: a list. -->
+    <g filter="url(#shadow)">
+      <rect class="face-root" x="56" y="119" width="188" height="163" rx="24" fill="#a5b4fc" />
+      <g fill="#4338ca" fill-opacity="0.18">
+        <rect x="76" y="137" width="72" height="10" rx="5" fill-opacity="0.45" />
+        <circle cx="83" cy="172" r="7" />
+        <rect x="98" y="168" width="110" height="8" rx="4" />
+        <circle cx="83" cy="199" r="7" />
+        <rect x="98" y="195" width="88" height="8" rx="4" />
+        <circle cx="83" cy="226" r="7" />
+        <rect x="98" y="222" width="120" height="8" rx="4" />
+        <circle cx="83" cy="253" r="7" />
+        <rect x="98" y="249" width="76" height="8" rx="4" />
+      </g>
+    </g>
+
+    <!-- Second screen: a detail view. -->
+    <g class="card card-mid" filter="url(#shadow)">
+      <rect class="face-mid" x="106" y="94" width="188" height="213" rx="28" fill="#c7d2fe" />
+      <path d="M134 112l-7 7 7 7" fill="none" stroke="#4f46e5" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" />
+      <g fill="#4338ca" fill-opacity="0.18">
+        <rect x="146" y="114" width="72" height="10" rx="5" fill-opacity="0.45" />
+        <rect x="124" y="142" width="152" height="64" rx="14" fill="#6366f1" fill-opacity="0.3" />
+        <rect x="124" y="222" width="140" height="8" rx="4" />
+        <rect x="124" y="240" width="122" height="8" rx="4" />
+        <rect x="124" y="258" width="92" height="8" rx="4" />
+      </g>
+    </g>
+
+    <!-- Front screen: the newest, a message with an action. -->
+    <g class="card card-front" filter="url(#shadow)">
+      <rect x="156" y="69" width="188" height="263" rx="32" fill="#fff" />
+      <path d="M186 89l-7 7 7 7" fill="none" stroke="#4f46e5" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" />
+      <g fill="#4338ca" fill-opacity="0.18">
+        <rect x="198" y="91" width="80" height="10" rx="5" fill-opacity="0.45" />
+        <circle cx="190" cy="138" r="15" fill="#6366f1" fill-opacity="1" />
+        <rect x="214" y="128" width="92" height="9" rx="4.5" fill-opacity="0.45" />
+        <rect x="214" y="143" width="60" height="7" rx="3.5" />
+        <rect x="176" y="174" width="148" height="8" rx="4" />
+        <rect x="176" y="192" width="136" height="8" rx="4" />
+        <rect x="176" y="210" width="148" height="8" rx="4" />
+        <rect x="176" y="228" width="104" height="8" rx="4" />
+      </g>
+      <rect x="176" y="280" width="148" height="32" rx="16" fill="#4f46e5" />
+      <rect x="222" y="292" width="56" height="8" rx="4" fill="#fff" fill-opacity="0.9" />
+    </g>
+
+    <!-- Depth: one dot per screen on the stack. -->
+    <g fill="#fff">
+      <circle cx="182" cy="364" r="5" />
+      <circle cx="200" cy="364" r="5" opacity="0.35" />
+      <circle cx="218" cy="364" r="5" opacity="0.35" />
+      <circle class="dot-2" cx="200" cy="364" r="5" />
+      <circle class="dot-3" cx="218" cy="364" r="5" />
+    </g>
+  </g>
+</svg>
