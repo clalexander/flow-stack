@@ -1,0 +1,134 @@
+---
+// Nova's hero, with a decorative backdrop behind it and the title set in a display typeface.
+// Only the home page has a hero, so only it loads the typeface.
+import { Font } from 'astro:assets';
+import NovaHero from 'starlight-theme-nova/components/Hero.astro';
+---
+
+<div class="home-hero">
+  <Font cssVariable="--font-display" preload />
+  <div class="home-hero-backdrop" aria-hidden="true"></div>
+  <NovaHero />
+</div>
+
+<style>
+  /* The backdrop spans the page width, so the content panel clips what passes its edges. */
+  :global(.content-panel:has(.home-hero)) {
+    overflow-x: clip;
+  }
+
+  .home-hero {
+    --hero-dot: rgb(165 180 252 / 0.22);
+    --hero-glow-stack: rgb(99 102 241 / 0.48);
+    --hero-glow-title: rgb(139 92 246 / 0.28);
+    --hero-glow-accent: rgb(56 189 248 / 0.12);
+    --hero-title-fill: linear-gradient(
+      100deg,
+      #fff 15%,
+      #c7d2fe 45%,
+      #818cf8 75%,
+      #a78bfa
+    );
+
+    position: relative;
+    isolation: isolate;
+  }
+
+  :global(:root[data-theme='light']) .home-hero {
+    --hero-dot: rgb(79 70 229 / 0.2);
+    --hero-glow-stack: rgb(129 140 248 / 0.45);
+    --hero-glow-title: rgb(196 181 253 / 0.5);
+    --hero-glow-accent: rgb(125 211 252 / 0.25);
+    --hero-title-fill: linear-gradient(
+      100deg,
+      #1e1b4b 10%,
+      #3730a3 45%,
+      #4f46e5 70%,
+      #7c3aed
+    );
+  }
+
+  /* From the header down to below the hero, fading out at the bottom. The content panel's top
+     padding is 1.5rem. */
+  .home-hero-backdrop {
+    --glow-stack-at: 50% 22%;
+    --glow-title-at: 50% 70%;
+
+    position: absolute;
+    z-index: -1;
+    top: -1.5rem;
+    bottom: -6rem;
+    left: 50%;
+    width: 100vw;
+    translate: -50% 0;
+    pointer-events: none;
+    mask-image: linear-gradient(to bottom, #000 60%, transparent);
+  }
+
+  /* A dot grid, strongest around the illustration. */
+  .home-hero-backdrop::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background-image: radial-gradient(
+      circle,
+      var(--hero-dot) 1.25px,
+      transparent 1.75px
+    );
+    background-size: 24px 24px;
+    mask-image: radial-gradient(
+      ellipse 70% 80% at var(--glow-stack-at),
+      #000,
+      transparent
+    );
+  }
+
+  /* Soft glows behind the illustration and the title, and a cool accent below. */
+  .home-hero-backdrop::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background:
+      radial-gradient(
+        34rem 26rem at var(--glow-stack-at),
+        var(--hero-glow-stack),
+        transparent 70%
+      ),
+      radial-gradient(
+        30rem 22rem at var(--glow-title-at),
+        var(--hero-glow-title),
+        transparent 70%
+      ),
+      radial-gradient(
+        40rem 16rem at 50% 100%,
+        var(--hero-glow-accent),
+        transparent 70%
+      );
+  }
+
+  /* Nova puts the illustration beside the copy from this width. */
+  @media (min-width: 50rem) {
+    .home-hero-backdrop {
+      --glow-stack-at: 76% 48%;
+      --glow-title-at: 24% 40%;
+    }
+  }
+
+  .home-hero :global(h1) {
+    padding-block: 0.05em;
+    font-family: var(--font-display);
+    font-size: clamp(2.75rem, calc(1rem + 6vw), 5.5rem);
+    font-weight: 800;
+    letter-spacing: -0.035em;
+    line-height: 1.1;
+  }
+
+  @supports (background-clip: text) or (-webkit-background-clip: text) {
+    .home-hero :global(h1) {
+      background: var(--hero-title-fill);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+  }
+</style>

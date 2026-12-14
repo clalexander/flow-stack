@@ -1,8 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400">
   <!-- The logo's stacked screens, drawn as app screens. On load, two screens are pushed onto the
-       root, each sliding in from the edge while the screens below recede, and the depth dots fill.
-       The animation plays once, in about two seconds; with reduced motion, the final stack shows
-       at once. -->
+       root, each sliding in from the edge while the screens below recede. The animation plays
+       once, in about two seconds; with reduced motion, the final stack shows at once. -->
   <style>
     .card {
       animation: push 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) both;
@@ -52,38 +51,10 @@
       }
     }
 
-    .dot-2 {
-      animation: dot-2-fills 2s both;
-    }
-    .dot-3 {
-      animation: dot-3-fills 2s both;
-    }
-    @keyframes dot-2-fills {
-      0%,
-      50% {
-        opacity: 0;
-      }
-      55%,
-      100% {
-        opacity: 1;
-      }
-    }
-    @keyframes dot-3-fills {
-      0%,
-      95% {
-        opacity: 0;
-      }
-      100% {
-        opacity: 1;
-      }
-    }
-
     @media (prefers-reduced-motion: reduce) {
       .card,
       .face-root,
-      .face-mid,
-      .dot-2,
-      .dot-3 {
+      .face-mid {
         animation: none;
       }
     }
@@ -151,15 +122,6 @@
       </g>
       <rect x="176" y="280" width="148" height="32" rx="16" fill="#4f46e5" />
       <rect x="222" y="292" width="56" height="8" rx="4" fill="#fff" fill-opacity="0.9" />
-    </g>
-
-    <!-- Depth: one dot per screen on the stack. -->
-    <g fill="#fff">
-      <circle cx="182" cy="364" r="5" />
-      <circle cx="200" cy="364" r="5" opacity="0.35" />
-      <circle cx="218" cy="364" r="5" opacity="0.35" />
-      <circle class="dot-2" cx="200" cy="364" r="5" />
-      <circle class="dot-3" cx="218" cy="364" r="5" />
     </g>
   </g>
 </svg>
