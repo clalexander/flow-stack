@@ -104,6 +104,8 @@ Try the interactive examples, embedded in the [docs](https://clalexander.github.
 
 The example source and local run instructions are in [`examples/`](./examples/).
 
+The docs also show common patterns, each with its full source: [nested menu navigation](https://clalexander.github.io/flow-stack/examples/nested-menu/) and an [onboarding walkthrough](https://clalexander.github.io/flow-stack/examples/onboarding/).
+
 ## Docs
 
 The published guides, live demos, and API reference are at [clalexander.github.io/flow-stack](https://clalexander.github.io/flow-stack/). Questions and requests are welcome on the [GitHub issues page](https://github.com/clalexander/flow-stack/issues).

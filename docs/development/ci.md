@@ -74,6 +74,8 @@ pnpm docs:dev
 pnpm docs:build
 ```
 
+Restart `pnpm docs:dev` after adding a page. A running dev server does not pick up content pages created after it started, and they fail with `UnknownContentCollectionError: Unexpected error while rendering`. The production build is not affected.
+
 Pages live in `apps/docs/src/content/docs/`: Markdown, or MDX for pages with components. The sidebar groups pages by folder, ordered by each page's `sidebar.order`. Write internal links with the `/flow-stack/` base, such as `/flow-stack/guides/viewport/`; the link validator checks them on every build. Moved pages keep their old URLs through `redirects` in `apps/docs/astro.config.mjs`.
 
 Live demos are React components in `apps/docs/src/demos/`, rendered with `<LiveExample>`. Pass `source`, a repository-relative path such as `apps/docs/src/demos/QuickStartDemo.tsx`, to show the file that runs the demo below it, with a link to it on GitHub; `LiveExample` lists the files it can show. Sources longer than 60 lines start collapsed and scroll within a capped height. Demos import `flow-stack`, which the docs app resolves to `src/index.ts`, so a library change shows in the docs without a build. The standalone examples stay complete apps for consumers to copy, so a demo may repeat some of their code.

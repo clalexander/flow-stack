@@ -1,13 +1,17 @@
 ---
 title: Overview
-description: Complete Flow Stack apps, running in the docs and ready to copy.
+description: Flow Stack examples that run in the docs, from complete apps to common patterns such as nested menus and onboarding.
 sidebar:
   order: 0
 ---
 
 import { LinkCard } from '@astrojs/starlight/components';
 
-The guides use small demos, each built to show one idea. The examples are complete apps: they run here in the docs, and each is also a standalone Vite project you can run, copy, and adapt.
+The guides use small demos, each built to show one idea. The examples go further, and every one runs here in the docs with its full source.
+
+## Apps
+
+Complete apps that are also standalone Vite projects you can run, copy, and adapt.
 
 <LinkCard
   title="Basic example"
@@ -20,7 +24,22 @@ The guides use small demos, each built to show one idea. The examples are comple
   href="/flow-stack/examples/advanced/"
 />
 
-## Run an example locally
+## Patterns
+
+Common navigation patterns, each a single file you can copy from its page.
+
+<LinkCard
+  title="Nested menu navigation"
+  description="A drill-down settings menu: one route for every level, breadcrumbs that jump back to any parent, and commands that return to the top."
+  href="/flow-stack/examples/nested-menu/"
+/>
+<LinkCard
+  title="Onboarding walkthrough"
+  description="A multi-step flow with Next and Back, answers that survive going back, a progress bar, and a finish that resets the stack."
+  href="/flow-stack/examples/onboarding/"
+/>
+
+## Run an app locally
 
 The standalone apps live in [`examples/`](https://github.com/clalexander/flow-stack/tree/main/examples) in the repository. From the repository root:
 
