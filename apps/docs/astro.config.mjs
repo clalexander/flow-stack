@@ -52,7 +52,9 @@ export default defineConfig({
       title: 'Flow Stack',
       description:
         'Container-native, stack-based navigation for React: push and pop flows inside any sidebar, sheet, modal, or panel.',
+      // src/pages/favicon.svg.ts serves the logo at this path.
       favicon: '/favicon.svg',
+      logo: { src: './src/assets/logo.svg' },
       social: [{ icon: 'github', label: 'GitHub', href: repository }],
       editLink: { baseUrl: `${repository}/edit/dev/apps/docs/` },
       customCss: ['./src/styles/theme.css'],
