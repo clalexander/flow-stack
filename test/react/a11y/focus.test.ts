@@ -3,6 +3,7 @@ import { describe, it, expect, vi } from 'vitest';
 import {
   applyNavigationFocus,
   restoreNavigationFocus,
+  revealNavigationFocus,
 } from '../../../src/a11y/focus';
 
 function makeEl(tag = 'div'): HTMLElement {
@@ -64,11 +65,11 @@ describe('applyNavigationFocus', () => {
     document.body.removeChild(container);
   });
 
-  it('focuses without scrolling when preventScroll is set', () => {
+  it('focuses without scrolling', () => {
     const container = makeEl();
     document.body.appendChild(container);
     const containerSpy = vi.spyOn(container, 'focus');
-    applyNavigationFocus({ container, preventScroll: true });
+    applyNavigationFocus({ container });
     expect(containerSpy).toHaveBeenCalledWith({ preventScroll: true });
     document.body.removeChild(container);
   });
@@ -80,6 +81,44 @@ describe('applyNavigationFocus', () => {
     applyNavigationFocus({ container });
     expect(containerSpy).toHaveBeenCalled();
     document.body.removeChild(container);
+  });
+});
+
+describe('revealNavigationFocus', () => {
+  function makeFocusedButton(): HTMLButtonElement {
+    const btn = document.createElement('button');
+    document.body.appendChild(btn);
+    btn.focus();
+    return btn;
+  }
+
+  it('scrolls the focused element into view only as far as needed', () => {
+    const btn = makeFocusedButton();
+    const scrollIntoView = vi.fn();
+    btn.scrollIntoView = scrollIntoView;
+    revealNavigationFocus(btn);
+    expect(scrollIntoView).toHaveBeenCalledWith({
+      block: 'nearest',
+      inline: 'nearest',
+    });
+    document.body.removeChild(btn);
+  });
+
+  it('does not scroll an element that no longer has focus', () => {
+    const btn = makeFocusedButton();
+    const scrollIntoView = vi.fn();
+    btn.scrollIntoView = scrollIntoView;
+    btn.blur();
+    revealNavigationFocus(btn);
+    expect(scrollIntoView).not.toHaveBeenCalled();
+    document.body.removeChild(btn);
+  });
+
+  it('does nothing without an element or without scrollIntoView', () => {
+    expect(() => revealNavigationFocus(null)).not.toThrow();
+    const btn = makeFocusedButton();
+    expect(() => revealNavigationFocus(btn)).not.toThrow();
+    document.body.removeChild(btn);
   });
 });
 

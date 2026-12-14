@@ -341,7 +341,7 @@ describe('NavigationStackViewport', () => {
         expect(scrollIntoView).not.toHaveBeenCalled();
       });
 
-      it('focuses normally when the action does not animate', async () => {
+      it('scrolls the element into view at once when the action does not animate', async () => {
         const focus = vi.spyOn(HTMLElement.prototype, 'focus');
         render(<FocusStack transition="none" />);
 
@@ -349,9 +349,11 @@ describe('NavigationStackViewport', () => {
           screen.getByTestId('push-detail').click();
         });
 
-        expect(document.activeElement).toBe(screen.getByTestId('focus-Detail'));
-        expect(focus).toHaveBeenLastCalledWith({ preventScroll: false });
-        expect(scrollIntoView).not.toHaveBeenCalled();
+        const detail = screen.getByTestId('focus-Detail');
+        expect(document.activeElement).toBe(detail);
+        expect(focus).toHaveBeenLastCalledWith({ preventScroll: true });
+        expect(scrollIntoView).toHaveBeenCalledOnce();
+        expect(scrollIntoView.mock.contexts[0]).toBe(detail);
         focus.mockRestore();
       });
     });

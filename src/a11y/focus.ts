@@ -9,15 +9,17 @@ function findFocusable(container: HTMLElement): HTMLElement | null {
 export interface ApplyNavigationFocusOptions {
   container: HTMLElement | null;
   behavior?: NavigationFocusBehavior;
-  /** Focus without scrolling to the element, such as while it is still moving into place. */
-  preventScroll?: boolean;
 }
 
-/** Moves focus into `container` and returns the element it focused, or `null`. */
+/**
+ * Moves focus into `container` and returns the element it focused, or `null`. It never
+ * scrolls: an incoming scene may still be moving into place, so the caller scrolls the
+ * element into view with `revealNavigationFocus` once it has arrived.
+ */
 export function applyNavigationFocus(
   options: ApplyNavigationFocusOptions,
 ): HTMLElement | null {
-  const { container, behavior = 'auto', preventScroll = false } = options;
+  const { container, behavior = 'auto' } = options;
 
   if (!container || behavior === 'preserve') {
     return null;
@@ -25,8 +27,23 @@ export function applyNavigationFocus(
 
   const target =
     behavior === 'reset' ? container : (findFocusable(container) ?? container);
-  target.focus({ preventScroll });
+  target.focus({ preventScroll: true });
   return target;
+}
+
+/**
+ * Scrolls `element` into view if it still has focus. `'nearest'` scrolls only as far as needed,
+ * and not at all when the element is already in view.
+ */
+export function revealNavigationFocus(element: HTMLElement | null): void {
+  if (
+    element &&
+    element === element.ownerDocument.activeElement &&
+    // jsdom does not implement scrollIntoView.
+    typeof element.scrollIntoView === 'function'
+  ) {
+    element.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  }
 }
 
 export function restoreNavigationFocus(container: HTMLElement | null): void {
