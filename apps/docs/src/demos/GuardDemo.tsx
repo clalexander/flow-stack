@@ -95,9 +95,7 @@ export function GuardDemo() {
             setNotice(`Blocked: ${reason}`);
           }}
         >
-          {/* TODO(#128): drop autoFocus={false} once the viewport stops focusing on first
-              render; until then an embedded stack scrolls the page to itself on load. */}
-          <NavigationStackViewport autoFocus={false} />
+          <NavigationStackViewport />
         </NavigationStackProvider>
         <p className="demo-notice" role="status">
           {notice}

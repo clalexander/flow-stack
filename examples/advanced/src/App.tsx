@@ -349,7 +349,6 @@ function BackButtonsOverlay({
 }
 
 function ExampleShell({
-  autoFocus,
   anchor,
   reducedMotion,
   duration,
@@ -359,7 +358,6 @@ function ExampleShell({
   onDurationChange,
   onRootTransitionPresetChange,
 }: {
-  autoFocus?: boolean;
   anchor: 'left' | 'right';
   reducedMotion: NavigationReducedMotionPreference;
   duration: number;
@@ -385,7 +383,6 @@ function ExampleShell({
       <div style={{ ...frameStyle, position: 'relative' }}>
         <BackButtonsOverlay anchor={anchor} duration={duration} />
         <NavigationStackViewport
-          autoFocus={autoFocus}
           anchor={anchor}
           reducedMotion={reducedMotion}
           mountStrategy="active-plus-previous"
@@ -411,18 +408,8 @@ const routes: NavigationRouteRegistry = [
   },
 ];
 
-export interface AdvancedExampleProps {
-  /**
-   * Passed to the viewport. Leave it unset in a full-window app. Where the example sits below
-   * other page content, as in the docs, pass `false` so loading the page does not move focus
-   * and scroll to the example
-   * ([#128](https://github.com/clalexander/flow-stack/issues/128)).
-   */
-  autoFocus?: boolean;
-}
-
 /** The example on its own, without the page around it. The docs embed this component. */
-export function AdvancedExample({ autoFocus }: AdvancedExampleProps) {
+export function AdvancedExample() {
   const [anchor, setAnchor] = useState<'left' | 'right'>('left');
   const [reducedMotion, setReducedMotion] =
     useState<NavigationReducedMotionPreference>('system');
@@ -452,7 +439,6 @@ export function AdvancedExample({ autoFocus }: AdvancedExampleProps) {
       reducedMotion={reducedMotion}
     >
       <ExampleShell
-        autoFocus={autoFocus}
         anchor={anchor}
         reducedMotion={reducedMotion}
         duration={duration}

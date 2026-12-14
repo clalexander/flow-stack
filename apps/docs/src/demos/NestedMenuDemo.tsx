@@ -196,12 +196,7 @@ export function NestedMenuDemo() {
           />
           <MenuHeader />
           <div className="demo-viewport">
-            {/* TODO(#128): drop autoFocus={false} once the viewport stops focusing on first
-                render; until then an embedded stack scrolls the page to itself on load. */}
-            <NavigationStackViewport
-              ariaLabel="Settings menu"
-              autoFocus={false}
-            />
+            <NavigationStackViewport ariaLabel="Settings menu" />
           </div>
         </NavigationStackProvider>
         <p className="demo-status" role="status">

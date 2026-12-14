@@ -1,5 +1,5 @@
 import { render, screen, act } from '@testing-library/react';
-import type { ReactNode } from 'react';
+import { StrictMode, type ReactNode } from 'react';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
 import { NavigationStackProvider } from '../../../src/components/NavigationStackProvider';
@@ -104,6 +104,26 @@ function ThreeScreenActions(): ReactNode {
   );
 }
 
+function FocusStack({ autoFocus }: { autoFocus?: boolean }): ReactNode {
+  return (
+    <NavigationStackProvider
+      id="test"
+      routes={simpleRegistry}
+      initialRoute={{ name: 'Home' }}
+    >
+      <ActionButtons />
+      <NavigationStackViewport
+        autoFocus={autoFocus}
+        renderScene={({ entry }) => (
+          <button data-testid={`focus-${entry.routeName}`}>
+            {entry.routeName}
+          </button>
+        )}
+      />
+    </NavigationStackProvider>
+  );
+}
+
 describe('NavigationStackViewport', () => {
   beforeEach(() => {
     vi.useFakeTimers();
@@ -202,6 +222,60 @@ describe('NavigationStackViewport', () => {
         .getByTestId('scene-Home')
         .closest('[aria-label]');
       expect(container?.getAttribute('aria-label')).toBe('Main navigation');
+    });
+  });
+
+  describe('focus', () => {
+    it('leaves focus where it is when the viewport first mounts', () => {
+      render(<FocusStack />);
+      expect(document.activeElement).toBe(document.body);
+    });
+
+    it('leaves focus where it is on mount under StrictMode', () => {
+      render(
+        <StrictMode>
+          <FocusStack />
+        </StrictMode>,
+      );
+      expect(document.activeElement).toBe(document.body);
+    });
+
+    it('focuses the incoming scene after a push, not the outgoing one', async () => {
+      render(<FocusStack />);
+
+      await act(async () => {
+        screen.getByTestId('push-detail').click();
+      });
+
+      // Both scenes are mounted while the transition runs.
+      expect(screen.getByTestId('focus-Home')).toBeTruthy();
+      expect(document.activeElement).toBe(screen.getByTestId('focus-Detail'));
+    });
+
+    it('focuses the incoming scene after a pop', async () => {
+      render(<FocusStack />);
+
+      await act(async () => {
+        screen.getByTestId('push-detail').click();
+      });
+      await act(async () => {
+        vi.advanceTimersByTime(2000);
+      });
+      await act(async () => {
+        screen.getByTestId('pop').click();
+      });
+
+      expect(document.activeElement).toBe(screen.getByTestId('focus-Home'));
+    });
+
+    it('does not move focus after an action when autoFocus is false', async () => {
+      render(<FocusStack autoFocus={false} />);
+
+      await act(async () => {
+        screen.getByTestId('push-detail').click();
+      });
+
+      expect(document.activeElement).toBe(document.body);
     });
   });
 

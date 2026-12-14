@@ -112,7 +112,8 @@ export interface NavigationStackViewportProps {
   reducedMotion?: NavigationReducedMotionPreference;
   /**
    * When `true`, focuses the first focusable element in the incoming scene after
-   * each navigation action. Set to `false` to manage focus manually.
+   * each navigation action. The viewport does not move focus when it first mounts.
+   * Set to `false` to manage focus manually.
    * @default true
    */
   autoFocus?: boolean;
@@ -137,6 +138,23 @@ export interface NavigationStackViewportProps {
   onTransitionStart?: (context: NavigationTransitionLifecycleContext) => void;
   /** Called when a transition animation ends. */
   onTransitionEnd?: (context: NavigationTransitionLifecycleContext) => void;
+}
+
+/** The viewport's own scene element for `entryKey`, not one of a nested stack's. */
+function findSceneElement(
+  container: HTMLElement | null,
+  entryKey: string | undefined,
+): HTMLElement | null {
+  if (!container || entryKey === undefined) {
+    return null;
+  }
+
+  const scene = Array.from(container.children).find(
+    (child) =>
+      child instanceof HTMLElement &&
+      child.dataset.navigationEntryKey === entryKey,
+  );
+  return scene instanceof HTMLElement ? scene : null;
 }
 
 function resolvePhase(
@@ -220,7 +238,18 @@ export function NavigationStackViewport(
   const overflowBehavior = props.overflowBehavior ?? 'clip';
   const { stackId } = controller;
 
+  // The active index that focus last followed. It starts at the index the viewport mounts
+  // with, so mounting, which is not a navigation action, leaves focus where it is. Comparing
+  // indexes, instead of skipping the first run, also holds under StrictMode, which runs
+  // mount effects twice.
+  const focusedIndexRef = useRef(state.activeIndex);
+
   useEffect(() => {
+    if (focusedIndexRef.current === state.activeIndex) {
+      return;
+    }
+    focusedIndexRef.current = state.activeIndex;
+
     if (propsRef.current.autoFocus === false) {
       return;
     }
@@ -233,8 +262,13 @@ export function NavigationStackViewport(
     if (propsRef.current.restoreFocusOnBack && isBackward) {
       restoreNavigationFocus(containerRef.current);
     } else {
+      // Search only the incoming scene: while the transition runs, the outgoing scene is
+      // mounted too, and on a push it comes first in the DOM.
+      const { entries, activeIndex } = stateRef.current;
       applyNavigationFocus({
-        container: containerRef.current,
+        container:
+          findSceneElement(containerRef.current, entries[activeIndex]?.key) ??
+          containerRef.current,
         behavior: 'auto',
       });
     }

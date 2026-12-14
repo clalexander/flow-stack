@@ -11,9 +11,7 @@ import { BasicExample } from '@examples/basic/src/App';
 The smallest useful Flow Stack app: two screens, a `push` that passes a route parameter, a `pop` back, and the default slide transition.
 
 <LiveExample label="Basic example" source="examples/basic/src/App.tsx">
-  {/* TODO(#128): drop autoFocus={false} once the viewport stops focusing on first render;
-      until then an embedded stack scrolls the page to itself on load. */}
-  <BasicExample client:visible autoFocus={false} />
+  <BasicExample client:visible />
 </LiveExample>
 
 ## What to notice

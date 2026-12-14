@@ -75,9 +75,7 @@ export function TransitionsDemo() {
           transition={{ preset, duration: 400 }}
         >
           <NavigationStackScreen name="card" component={CardScreen} />
-          {/* TODO(#128): drop autoFocus={false} once the viewport stops focusing on first
-              render; until then an embedded stack scrolls the page to itself on load. */}
-          <NavigationStackViewport autoFocus={false} />
+          <NavigationStackViewport />
         </NavigationStackProvider>
       </div>
     </div>

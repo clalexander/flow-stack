@@ -98,9 +98,7 @@ export function InboxDemo() {
         <NavigationStackScreen name="reply" component={ReplyScreen} />
         <Toolbar />
         <div className="demo-viewport">
-          {/* TODO(#128): drop autoFocus={false} once the viewport stops focusing on first
-              render; until then an embedded stack scrolls the page to itself on load. */}
-          <NavigationStackViewport autoFocus={false} />
+          <NavigationStackViewport />
         </div>
       </NavigationStackProvider>
     </div>

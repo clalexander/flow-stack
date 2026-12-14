@@ -172,5 +172,5 @@ Run from the repository root:
 
 ## Follow-Ups
 
-- [#128](https://github.com/clalexander/flow-stack/issues/128): once fixed, remove `autoFocus={false}` from the demos (search for `TODO(#128)`) and the caution in the accessibility guide.
+- [#128](https://github.com/clalexander/flow-stack/issues/128): done. The fix removed `autoFocus={false}` from the demos and the caution from the accessibility guide.
 - Revisit DEC-010 when Starlight moves to `@astrojs/markdown-satteri` 0.5.
