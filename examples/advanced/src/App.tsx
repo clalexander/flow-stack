@@ -18,14 +18,13 @@ import { useMemo, useState, type ReactNode } from 'react';
 // The levels of transition this example demonstrates:
 // - Default: the stack resolver applies the preset chosen in the panel, `slide-inline` at first,
 //   to every transition that no route or action overrides.
-// - Route level: articles fade and preferences slide up.
-// - Action level: one button overrides an article's fade with a slide down.
+// - Route level: preferences slides up.
+// - Action level: one button overrides the default with a slide down, for one push of an article.
 
 /** Route-level transitions by route name. The stack resolver reuses them for pops. */
 const ROUTE_TRANSITIONS: Readonly<
   Partial<Record<string, NavigationTransitionPresetName>>
 > = {
-  article: 'fade',
   preferences: 'slide-up',
 };
 
@@ -183,7 +182,7 @@ function CategoryScreen({
       <div style={buttonGroupStyle}>
         <NavigateButton
           label="Open article"
-          level={`Route level: ${ROUTE_TRANSITIONS.article}`}
+          level="Default transition"
           onClick={() =>
             navigation.push('article', {
               slug: `${(params.name ?? 'guides').toLowerCase()}-overview`,
@@ -210,15 +209,15 @@ function ArticleScreen({
       index={index}
     >
       <p style={textStyle}>
-        Articles have a route-level {ROUTE_TRANSITIONS.article} transition. An
-        action-level override replaces it for one push. Going back reverses the
-        route-level transition.
+        Articles have no route-level transition, so they use the default. An
+        action-level override replaces it for one push, and going back uses the
+        default again.
       </p>
 
       <div style={buttonGroupStyle}>
         <NavigateButton
           label="Push another article"
-          level={`Route level: ${ROUTE_TRANSITIONS.article}`}
+          level="Default transition"
           onClick={() =>
             navigation.push('article', { slug: 'related-article' })
           }
@@ -492,11 +491,7 @@ function ExampleShell({
 const routes: NavigationRouteRegistry = [
   { name: 'home', component: HomeScreen },
   { name: 'category', component: CategoryScreen },
-  {
-    name: 'article',
-    component: ArticleScreen,
-    transition: ROUTE_TRANSITIONS.article,
-  },
+  { name: 'article', component: ArticleScreen },
   {
     name: 'preferences',
     component: PreferencesScreen,
