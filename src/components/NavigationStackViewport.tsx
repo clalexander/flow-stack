@@ -112,7 +112,8 @@ export interface NavigationStackViewportProps {
   reducedMotion?: NavigationReducedMotionPreference;
   /**
    * When `true`, focuses the first focusable element in the incoming scene after
-   * each navigation action. Set to `false` to manage focus manually.
+   * each navigation action. The viewport does not move focus when it first mounts.
+   * Set to `false` to manage focus manually.
    * @default true
    */
   autoFocus?: boolean;
@@ -220,7 +221,18 @@ export function NavigationStackViewport(
   const overflowBehavior = props.overflowBehavior ?? 'clip';
   const { stackId } = controller;
 
+  // The active index that focus last followed. It starts at the index the viewport mounts
+  // with, so mounting, which is not a navigation action, leaves focus where it is. Comparing
+  // indexes, instead of skipping the first run, also holds under StrictMode, which runs
+  // mount effects twice.
+  const focusedIndexRef = useRef(state.activeIndex);
+
   useEffect(() => {
+    if (focusedIndexRef.current === state.activeIndex) {
+      return;
+    }
+    focusedIndexRef.current = state.activeIndex;
+
     if (propsRef.current.autoFocus === false) {
       return;
     }

@@ -169,11 +169,10 @@ export default defineConfig(
     },
   },
 
-  // Docs demos pass autoFocus={false} to the viewport until #128 is fixed, and the examples
-  // forward an autoFocus prop to it. That is the viewport's prop, not the DOM attribute the rule
-  // targets, so check DOM elements only.
+  // NavigationStackViewport has an autoFocus prop of its own, which is not the DOM attribute the
+  // rule targets, so check DOM elements only.
   {
-    files: ['apps/docs/src/demos/**/*.tsx', 'examples/*/src/**/*.tsx'],
+    files: ['**/*.tsx'],
     rules: {
       'jsx-a11y/no-autofocus': ['error', { ignoreNonDOM: true }],
     },
