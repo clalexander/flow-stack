@@ -35,6 +35,8 @@ export interface UseNavigationEntryResult<
  *
  * @param stackId - Optional ID of a specific stack to target. When omitted, uses the nearest provider.
  * @returns A snapshot of the active entry and its derived properties.
+ *
+ * @group Hooks
  */
 export function useNavigationEntry<
   TParams extends NavigationParams = NavigationParams,

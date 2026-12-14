@@ -554,6 +554,8 @@ function applyTransitionToState(
  * `NavigationStackViewport` to render the scenes, `NavigationStackScreen` to
  * declare routes, and `useNavigationStack` to drive navigation from anywhere in
  * the subtree.
+ *
+ * @group Components
  */
 export function NavigationStackProvider(
   props: NavigationStackProviderProps,

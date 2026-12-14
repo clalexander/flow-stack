@@ -225,6 +225,33 @@ jobs:
       - name: Build examples
         run: bash .github/scripts/run-gate.sh pnpm build:examples
 
+  # The same build Pages deploys: typecheck, generated API pages, live demos, and link validation.
+  docs:
+    name: Docs
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    env:
+      ASTRO_TELEMETRY_DISABLED: '1'
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup workspace
+        uses: ./.github/actions/setup-workspace
+
+      - name: Build docs
+        env:
+          GATE_HINT: Preview with pnpm docs:dev.
+        run: bash .github/scripts/run-gate.sh pnpm docs:build
+
+      # The build writes generated API pages and Astro caches, which .gitignore must cover.
+      - name: Require a clean working tree
+        run: bash .github/scripts/require-clean-tree.sh
+
   # semantic-release runs only on main; running it here makes an upgrade that needs a newer runtime
   # fail the pull request instead of the release.
   release-tooling:
@@ -344,6 +371,7 @@ jobs:
       - test
       - consumer-floor
       - examples
+      - docs
       - release-tooling
       - actions
       - secrets

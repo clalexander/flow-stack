@@ -1,0 +1,50 @@
+---
+title: Flow Stack
+description: Container-native, stack-based navigation for React. Build push and pop flows inside a sidebar, sheet, modal, or panel without handing over the whole page.
+template: splash
+hero:
+  tagline: Container-native navigation for React. Build push and pop flows inside a sidebar, sheet, modal, or panel without handing over the whole page.
+  actions:
+    - text: Get started
+      link: /flow-stack/getting-started/installation/
+      icon: right-arrow
+    - text: View on GitHub
+      link: https://github.com/clalexander/flow-stack
+      icon: external
+      variant: minimal
+---
+
+import { Card, CardGrid } from '@astrojs/starlight/components';
+
+import LiveExample from '../../components/LiveExample.astro';
+import { InboxDemo } from '../../demos/InboxDemo';
+
+<LiveExample label="Inbox panel built with Flow Stack">
+  <InboxDemo client:visible />
+</LiveExample>
+
+<CardGrid>
+  <Card title="Lives where you put it" icon="puzzle">
+    A stack fills its container, so it fits a drawer, a sheet, a modal, or any
+    fixed-size region. The page around it is untouched.
+  </Card>
+  <Card title="Many independent stacks" icon="seti:folder">
+    Each provider is an isolated stack with its own ID, history, and routes.
+    Mount as many as your interface needs.
+  </Card>
+  <Card title="Transitions you control" icon="rocket">
+    Built-in presets, custom specs, and resolvers, with reduced motion respected
+    by default.
+  </Card>
+  <Card title="Typed end to end" icon="approve-check">
+    Route parameters, actions, guards, and callbacks are TypeScript contracts
+    exported from the package root.
+  </Card>
+</CardGrid>
+
+## Next steps
+
+- [Install Flow Stack](/flow-stack/getting-started/installation/) and [build your first stack](/flow-stack/getting-started/quick-start/).
+- Learn the [core concepts](/flow-stack/getting-started/concepts/), then read the [guides](/flow-stack/guides/provider/).
+- Try the [examples](/flow-stack/examples/), complete apps that run right in the docs.
+- Browse the [API reference](/flow-stack/api/readme/), generated from the library source.

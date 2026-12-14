@@ -97,16 +97,18 @@ Transitions are resolved in priority order: **action options → route-level tra
 
 ## Examples
 
-Try the interactive examples:
+Try the interactive examples, embedded in the [docs](https://clalexander.github.io/flow-stack/examples/) or as standalone apps:
 
 - [Basic example](https://clalexander.github.io/flow-stack/basic/): a minimal two-screen stack using `push`, `pop`, and default slide transitions.
 - [Advanced example](https://clalexander.github.io/flow-stack/advanced/): custom transitions, route params, external controls, reduced-motion settings, and stack state debugging.
 
 The example source and local run instructions are in [`examples/`](./examples/).
 
+The docs also show common patterns, each with its full source: [nested menu navigation](https://clalexander.github.io/flow-stack/examples/nested-menu/) and an [onboarding walkthrough](https://clalexander.github.io/flow-stack/examples/onboarding/).
+
 ## Docs
 
-The published usage and API documentation is at [clalexander.github.io/flow-stack](https://clalexander.github.io/flow-stack/). Questions and requests are welcome on the [GitHub issues page](https://github.com/clalexander/flow-stack/issues).
+The published guides, live demos, and API reference are at [clalexander.github.io/flow-stack](https://clalexander.github.io/flow-stack/). Questions and requests are welcome on the [GitHub issues page](https://github.com/clalexander/flow-stack/issues).
 
 Contributor and maintainer documentation lives in [`docs/`](./docs/README.md).
 

@@ -75,7 +75,7 @@ Please follow these conventions when contributing:
 - Keep changes focused and reasonably scoped.
 - Prefer small pull requests over very large ones.
 - Preserve public API stability unless the change is intentionally breaking.
-- Update types, tests, docs, and examples when behavior changes.
+- Update types, tests, docs, and examples when behavior changes. Preview the docs site with `pnpm docs:dev`.
 - Keep internal code clear and predictable.
 - Do not introduce unrelated refactors into a focused pull request.
 

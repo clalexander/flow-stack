@@ -1,0 +1,268 @@
+/*
+ * Styles for the live demos. They read Starlight's theme variables, so demos follow the site's
+ * light and dark modes. Demo markup sits inside `.not-content`, away from Markdown styles.
+ */
+
+.demo-layout {
+  display: grid;
+  gap: 1rem;
+  justify-items: center;
+}
+
+.demo-frame {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: min(100%, 22.5rem);
+  height: 26rem;
+  overflow: hidden;
+  border: 1px solid var(--sl-color-hairline);
+  border-radius: 1rem;
+  background: var(--sl-color-bg);
+  box-shadow: 0 1rem 2.5rem -1.5rem
+    color-mix(in oklch, var(--sl-color-black) 40%, transparent);
+  color: var(--sl-color-text);
+  font-size: var(--sl-text-sm);
+}
+
+.demo-frame--panel {
+  width: min(100%, 24rem);
+}
+
+/* In a panel with a toolbar, the viewport's wrapper takes the remaining height. */
+.demo-frame > .demo-viewport {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+}
+
+.demo-screen {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 0.75rem;
+  width: 100%;
+  height: 100%;
+  padding: 1.5rem;
+  background: var(--sl-color-bg);
+}
+
+.demo-screen[data-tone='1'] {
+  background: color-mix(
+    in oklch,
+    var(--sl-color-accent) 10%,
+    var(--sl-color-bg)
+  );
+}
+
+.demo-screen[data-tone='2'] {
+  background: color-mix(
+    in oklch,
+    var(--sl-color-accent) 20%,
+    var(--sl-color-bg)
+  );
+}
+
+.demo-screen p {
+  margin: 0;
+  color: var(--sl-color-gray-2);
+}
+
+.demo-screen .demo-title {
+  color: var(--sl-color-white);
+  font-size: var(--sl-text-2xl);
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.demo-frame button {
+  align-self: flex-start;
+  padding: 0.55rem 1rem;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: var(--sl-color-accent);
+  color: white;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.demo-frame button:focus-visible {
+  outline: 2px solid var(--sl-color-text-accent);
+  outline-offset: 2px;
+}
+
+.demo-frame button.demo-secondary {
+  border-color: var(--sl-color-hairline);
+  background: transparent;
+  color: var(--sl-color-text);
+}
+
+.demo-frame button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.demo-actions {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.demo-list {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.demo-frame button.demo-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  width: 100%;
+  border-color: var(--sl-color-hairline);
+  border-radius: 0.6rem;
+  background: var(--sl-color-bg-sidebar);
+  color: var(--sl-color-white);
+  font-weight: 500;
+  text-align: start;
+}
+
+.demo-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.5rem 0.75rem;
+  border-bottom: 1px solid var(--sl-color-hairline);
+  color: var(--sl-color-gray-3);
+  font-size: var(--sl-text-xs);
+}
+
+.demo-toolbar button {
+  padding: 0.3rem 0.8rem;
+}
+
+.demo-check {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--sl-color-white);
+}
+
+.demo-notice {
+  position: absolute;
+  inset-inline: 0.75rem;
+  bottom: 0.75rem;
+  margin: 0;
+  border-radius: 0.6rem;
+  background: var(--sl-color-red-low);
+  color: var(--sl-color-red-high);
+  font-size: var(--sl-text-xs);
+}
+
+.demo-notice:not(:empty) {
+  padding: 0.5rem 0.75rem;
+}
+
+.demo-field {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  color: var(--sl-color-gray-2);
+  font-size: var(--sl-text-sm);
+}
+
+.demo-field input,
+.demo-field select {
+  padding: 0.35rem 0.6rem;
+  border: 1px solid var(--sl-color-hairline);
+  border-radius: 0.5rem;
+  background: var(--sl-color-bg);
+  color: var(--sl-color-white);
+  font: inherit;
+}
+
+/* A screen whose content starts at the top and scrolls, such as a menu. */
+.demo-screen--list {
+  justify-content: flex-start;
+  overflow-y: auto;
+}
+
+.demo-row-hint {
+  margin-inline-start: auto;
+  color: var(--sl-color-gray-3);
+}
+
+.demo-toolbar nav {
+  flex: 1;
+  min-width: 0;
+}
+
+.demo-breadcrumbs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.demo-breadcrumbs li + li::before {
+  content: '›';
+  margin-inline-end: 0.25rem;
+  color: var(--sl-color-gray-4);
+}
+
+.demo-breadcrumbs [aria-current] {
+  color: var(--sl-color-white);
+  font-weight: 600;
+}
+
+.demo-frame button.demo-link {
+  padding: 0;
+  border: 0;
+  border-radius: 0.25rem;
+  background: none;
+  color: var(--sl-color-text-accent);
+  font-weight: 500;
+}
+
+.demo-frame button.demo-link:hover {
+  text-decoration: underline;
+}
+
+/* A neutral message under the stack. It keeps its height when empty, so the stack does not
+   resize when a message appears. */
+.demo-status {
+  box-sizing: border-box;
+  min-height: 2.25rem;
+  margin: 0;
+  padding: 0.5rem 0.75rem;
+  border-top: 1px solid var(--sl-color-hairline);
+  color: var(--sl-color-gray-2);
+  font-size: var(--sl-text-xs);
+}
+
+.demo-fieldset {
+  display: grid;
+  gap: 0.5rem;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.demo-fieldset legend {
+  margin-block-end: 0.5rem;
+  padding: 0;
+}
+
+.demo-progress {
+  flex: 0 0 6rem;
+  height: 0.4rem;
+  accent-color: var(--sl-color-accent);
+}

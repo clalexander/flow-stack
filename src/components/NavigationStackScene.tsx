@@ -38,6 +38,12 @@ export interface NavigationStackSceneProps {
   children?: ReactNode;
 }
 
+/**
+ * Scene container that the viewport renders for each mounted entry. Render it from a custom
+ * `renderScene` callback to keep the viewport's positioning and animation.
+ *
+ * @group Components
+ */
 export function NavigationStackScene(
   props: NavigationStackSceneProps,
 ): ReactNode {

@@ -1,0 +1,33 @@
+---
+title: Quick start
+description: Register two screens with a provider and render the active one in a viewport.
+sidebar:
+  order: 2
+---
+
+import LiveExample from '../../../components/LiveExample.astro';
+import { QuickStartDemo } from '../../../demos/QuickStartDemo';
+
+Create two screens, register them with a provider, and render the active screen in a viewport.
+
+## Build a stack
+
+<LiveExample
+  label="Quick start demo"
+  source="apps/docs/src/demos/QuickStartDemo.tsx"
+>
+  <QuickStartDemo client:visible />
+</LiveExample>
+
+The frame gives the viewport a stable size. Flow Stack fills its container; it does not size or position the surrounding UI.
+
+## What happens
+
+1. The provider creates an independent stack named `main` and activates `home`.
+2. Each `NavigationStackScreen` registers a route and its component.
+3. The viewport renders the active route at the size of its parent.
+4. `useNavigationStack` exposes typed navigation methods to descendant components.
+
+## Next steps
+
+Read [Core concepts](/flow-stack/getting-started/concepts/) for the state and rendering model, or open the [standalone examples](/flow-stack/examples/) to run a complete app.

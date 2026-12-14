@@ -40,19 +40,36 @@ function DetailsScreen({ params }: NavigationScreenRenderProps) {
   );
 }
 
+export interface BasicExampleProps {
+  /**
+   * Passed to the viewport. Leave it unset in a full-window app. Where the example sits below
+   * other page content, as in the docs, pass `false` so loading the page does not move focus
+   * and scroll to the example
+   * ([#128](https://github.com/clalexander/flow-stack/issues/128)).
+   */
+  autoFocus?: boolean;
+}
+
+/** The example on its own, without the page around it. The docs embed this component. */
+export function BasicExample({ autoFocus }: BasicExampleProps) {
+  return (
+    <div style={frameStyle}>
+      <NavigationStackProvider
+        id="basic-example"
+        initialRoute={{ name: 'home' }}
+      >
+        <NavigationStackScreen name="home" component={HomeScreen} />
+        <NavigationStackScreen name="details" component={DetailsScreen} />
+        <NavigationStackViewport autoFocus={autoFocus} />
+      </NavigationStackProvider>
+    </div>
+  );
+}
+
 export function App() {
   return (
     <div style={pageStyle}>
-      <div style={frameStyle}>
-        <NavigationStackProvider
-          id="basic-example"
-          initialRoute={{ name: 'home' }}
-        >
-          <NavigationStackScreen name="home" component={HomeScreen} />
-          <NavigationStackScreen name="details" component={DetailsScreen} />
-          <NavigationStackViewport />
-        </NavigationStackProvider>
-      </div>
+      <BasicExample />
     </div>
   );
 }
@@ -63,13 +80,16 @@ const pageStyle: React.CSSProperties = {
   display: 'grid',
   placeItems: 'center',
   background: '#f5f5f5',
-  fontFamily:
-    'Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
 };
 
+// The frame sets its own font and colors, so the example looks the same on any page.
 const frameStyle: React.CSSProperties = {
   width: 320,
   height: 480,
+  color: '#171717',
+  colorScheme: 'light',
+  fontFamily:
+    'Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
   border: '1px solid #d4d4d4',
   borderRadius: 12,
   overflow: 'hidden',

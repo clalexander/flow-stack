@@ -1,0 +1,72 @@
+---
+title: Nested menu navigation
+description: Build a drill-down nested menu in React with Flow Stack. One route renders every level, Back and breadcrumbs return to any parent menu, and choosing a command returns to the top.
+sidebar:
+  order: 3
+---
+
+import LiveExample from '../../../components/LiveExample.astro';
+import { NestedMenuDemo } from '../../../demos/NestedMenuDemo';
+
+A nested menu is a stack. Opening a submenu pushes it, going back pops it, and the stack itself is the path from the top menu to the one on screen. With Flow Stack, one route renders every level of the menu, and a header outside the viewport reads and changes the same stack for its Back button and breadcrumbs.
+
+<LiveExample
+  label="Nested settings menu"
+  source="apps/docs/src/demos/NestedMenuDemo.tsx"
+>
+  <NestedMenuDemo client:visible />
+</LiveExample>
+
+## How it works
+
+### One route for every level
+
+The menu is data: a tree of items, where an item with `items` opens a submenu and any other item is a command. A single `menu` route renders any level, and its `menuId` param says which. Opening a submenu pushes the same route again:
+
+```tsx
+nav.push('menu', { menuId: item.id });
+```
+
+Each level is its own entry on the stack, so it slides in with the stack's transition and slides back out when the user goes back.
+
+### The stack is the path
+
+`nav.entries`, up to `nav.state.activeIndex`, lists the open menus from the top down. The header turns that list into breadcrumbs. Stop at the active index: after a pop, the leaving entry stays in `entries` until its exit animation ends.
+
+The header sits inside `NavigationStackProvider` but outside `NavigationStackViewport`, so it stays in place while the menus slide beneath it.
+
+### Breadcrumbs that jump back
+
+The screen's `getId` returns its menu's ID, so every entry carries that ID:
+
+```tsx
+<NavigationStackScreen
+  name="menu"
+  component={MenuScreen}
+  getId={(params) => params.menuId}
+/>
+```
+
+A breadcrumb then pops straight back to its menu with an ID matcher, however deep the stack is:
+
+```tsx
+nav.popTo({ type: 'id', value: menu.id });
+```
+
+[Guards and matchers](/flow-stack/guides/guards-and-matchers/#entry-matchers) lists the other matchers.
+
+### Commands return to the top
+
+Choosing a command reports it to the page, then calls `nav.popToRoot()`, the way a dropdown closes after a choice. The next visit starts from the top menu.
+
+## Adapt it
+
+- **In a popover or dropdown:** close the popover after a command instead of popping to the root. An uncontrolled provider starts again at `initialRoute` each time it mounts.
+- **Keep the open submenu:** to reopen the menu where the user left it, make the provider controlled with `state` and `onStateChange`, and keep that state outside the popover.
+- **Show the path to screen readers:** the breadcrumbs are a `nav` landmark with `aria-current="location"` on the open menu, and the viewport has an `ariaLabel`.
+
+## API used
+
+- [`useNavigationStack`](/flow-stack/api/functions/usenavigationstack/): `push`, `pop`, `popTo`, `popToRoot`, `entries`, and `canGoBack`.
+- [`NavigationStackScreen`](/flow-stack/api/functions/navigationstackscreen/): `getId` gives each entry an ID to match.
+- [`NavigationStackViewport`](/flow-stack/api/functions/navigationstackviewport/): renders the active menu.
