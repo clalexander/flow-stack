@@ -1,3 +1,11 @@
+## [1.0.3](https://github.com/clalexander/flow-stack/compare/v1.0.2...v1.0.3) (2026-12-14)
+
+### Bug Fixes
+
+* **viewport:** make anchor and orientation drive transitions ([#145](https://github.com/clalexander/flow-stack/issues/145)) ([2b68874](https://github.com/clalexander/flow-stack/commit/2b688742af2da47900b44a5bdf6091e85172c3dc)), closes [#144](https://github.com/clalexander/flow-stack/issues/144) [#144](https://github.com/clalexander/flow-stack/issues/144)
+* **viewport:** stop focusing on mount and focus the incoming scene ([#139](https://github.com/clalexander/flow-stack/issues/139)) ([6db3bb9](https://github.com/clalexander/flow-stack/commit/6db3bb9ea3012621bdc6f3043ae6f3c62d65f1fa)), closes [#128](https://github.com/clalexander/flow-stack/issues/128) [#128](https://github.com/clalexander/flow-stack/issues/128)
+* **viewport:** stop the page jumping when focus moves during a transition ([#141](https://github.com/clalexander/flow-stack/issues/141)) ([043b626](https://github.com/clalexander/flow-stack/commit/043b6262f255dad52aac58f2422b67c72de72624)), closes [#139](https://github.com/clalexander/flow-stack/issues/139) [#128](https://github.com/clalexander/flow-stack/issues/128)
+
 ## [1.0.2](https://github.com/clalexander/flow-stack/compare/v1.0.1...v1.0.2) (2026-12-08)
 
 ### Bug Fixes
