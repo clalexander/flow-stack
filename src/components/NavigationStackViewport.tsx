@@ -12,7 +12,11 @@ import {
   getInactiveSceneAriaAttributes,
   getNavigationViewportAriaAttributes,
 } from '../a11y/aria';
-import { applyNavigationFocus, restoreNavigationFocus } from '../a11y/focus';
+import {
+  applyNavigationFocus,
+  restoreNavigationFocus,
+  revealNavigationFocus,
+} from '../a11y/focus';
 import { NavigationStackContext } from '../context/NavigationStackContext';
 import { NavigationStackRegistryContext } from '../context/NavigationStackRegistryContext';
 import { NavigationViewportContext } from '../context/NavigationViewportContext';
@@ -243,12 +247,15 @@ export function NavigationStackViewport(
   // indexes, instead of skipping the first run, also holds under StrictMode, which runs
   // mount effects twice.
   const focusedIndexRef = useRef(state.activeIndex);
+  // The element focused while a transition was running, to scroll into view once it ends.
+  const scrollOnTransitionEndRef = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
     if (focusedIndexRef.current === state.activeIndex) {
       return;
     }
     focusedIndexRef.current = state.activeIndex;
+    scrollOnTransitionEndRef.current = null;
 
     if (propsRef.current.autoFocus === false) {
       return;
@@ -264,13 +271,21 @@ export function NavigationStackViewport(
     } else {
       // Search only the incoming scene: while the transition runs, the outgoing scene is
       // mounted too, and on a push it comes first in the DOM.
-      const { entries, activeIndex } = stateRef.current;
-      applyNavigationFocus({
+      const { entries, activeIndex, isTransitioning } = stateRef.current;
+      const focused = applyNavigationFocus({
         container:
           findSceneElement(containerRef.current, entries[activeIndex]?.key) ??
           containerRef.current,
         behavior: 'auto',
       });
+      // Focusing does not scroll. While the transition runs, the incoming scene starts outside
+      // its resting place, such as below the viewport for a slide up, so wait until it has
+      // arrived before scrolling it into view.
+      if (isTransitioning) {
+        scrollOnTransitionEndRef.current = focused;
+      } else {
+        revealNavigationFocus(focused);
+      }
     }
   }, [state.activeIndex]);
 
@@ -318,6 +333,11 @@ export function NavigationStackViewport(
   useEffect(() => {
     const wasTransitioning = prevIsTransitioningRef.current;
     prevIsTransitioningRef.current = stateRef.current.isTransitioning;
+
+    if (wasTransitioning && !stateRef.current.isTransitioning) {
+      revealNavigationFocus(scrollOnTransitionEndRef.current);
+      scrollOnTransitionEndRef.current = null;
+    }
 
     if (
       stateRef.current.isTransitioning &&
