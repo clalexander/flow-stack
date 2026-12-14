@@ -243,12 +243,15 @@ export function NavigationStackViewport(
   // indexes, instead of skipping the first run, also holds under StrictMode, which runs
   // mount effects twice.
   const focusedIndexRef = useRef(state.activeIndex);
+  // The element focused while a transition was running, to scroll into view once it ends.
+  const scrollOnTransitionEndRef = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
     if (focusedIndexRef.current === state.activeIndex) {
       return;
     }
     focusedIndexRef.current = state.activeIndex;
+    scrollOnTransitionEndRef.current = null;
 
     if (propsRef.current.autoFocus === false) {
       return;
@@ -264,13 +267,18 @@ export function NavigationStackViewport(
     } else {
       // Search only the incoming scene: while the transition runs, the outgoing scene is
       // mounted too, and on a push it comes first in the DOM.
-      const { entries, activeIndex } = stateRef.current;
-      applyNavigationFocus({
+      const { entries, activeIndex, isTransitioning } = stateRef.current;
+      // While the transition runs, the incoming scene starts outside its resting place, such
+      // as below the viewport for a slide up. Focusing it normally would scroll the page to
+      // that starting point, so focus it without scrolling and scroll once it has arrived.
+      const focused = applyNavigationFocus({
         container:
           findSceneElement(containerRef.current, entries[activeIndex]?.key) ??
           containerRef.current,
         behavior: 'auto',
+        preventScroll: isTransitioning,
       });
+      scrollOnTransitionEndRef.current = isTransitioning ? focused : null;
     }
   }, [state.activeIndex]);
 
@@ -318,6 +326,21 @@ export function NavigationStackViewport(
   useEffect(() => {
     const wasTransitioning = prevIsTransitioningRef.current;
     prevIsTransitioningRef.current = stateRef.current.isTransitioning;
+
+    if (wasTransitioning && !stateRef.current.isTransitioning) {
+      const focused = scrollOnTransitionEndRef.current;
+      scrollOnTransitionEndRef.current = null;
+      // Bring the element focused during the transition into view, now that it is in place,
+      // unless focus has moved on. 'nearest' scrolls only when it is out of view.
+      // jsdom does not implement scrollIntoView, so check for it.
+      if (
+        focused &&
+        focused === focused.ownerDocument.activeElement &&
+        typeof focused.scrollIntoView === 'function'
+      ) {
+        focused.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+      }
+    }
 
     if (
       stateRef.current.isTransitioning &&

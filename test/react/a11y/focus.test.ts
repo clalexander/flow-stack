@@ -52,6 +52,27 @@ describe('applyNavigationFocus', () => {
     document.body.removeChild(container);
   });
 
+  it('returns the element it focused', () => {
+    const container = makeEl();
+    const btn = document.createElement('button');
+    container.appendChild(btn);
+    document.body.appendChild(container);
+    expect(applyNavigationFocus({ container })).toBe(btn);
+    expect(applyNavigationFocus({ container, behavior: 'preserve' })).toBe(
+      null,
+    );
+    document.body.removeChild(container);
+  });
+
+  it('focuses without scrolling when preventScroll is set', () => {
+    const container = makeEl();
+    document.body.appendChild(container);
+    const containerSpy = vi.spyOn(container, 'focus');
+    applyNavigationFocus({ container, preventScroll: true });
+    expect(containerSpy).toHaveBeenCalledWith({ preventScroll: true });
+    document.body.removeChild(container);
+  });
+
   it('defaults to "auto" behavior', () => {
     const container = makeEl();
     document.body.appendChild(container);

@@ -4,7 +4,10 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
 import { NavigationStackProvider } from '../../../src/components/NavigationStackProvider';
 import { NavigationStackViewport } from '../../../src/components/NavigationStackViewport';
-import type { NavigationStackState } from '../../../src/core/public';
+import type {
+  NavigationStackState,
+  NavigationTransitionPresetName,
+} from '../../../src/core/public';
 import { useNavigationStack } from '../../../src/hooks/useNavigationStack';
 import { simpleRegistry } from '../../fixtures/routes';
 
@@ -104,12 +107,19 @@ function ThreeScreenActions(): ReactNode {
   );
 }
 
-function FocusStack({ autoFocus }: { autoFocus?: boolean }): ReactNode {
+function FocusStack({
+  autoFocus,
+  transition,
+}: {
+  autoFocus?: boolean;
+  transition?: NavigationTransitionPresetName;
+}): ReactNode {
   return (
     <NavigationStackProvider
       id="test"
       routes={simpleRegistry}
       initialRoute={{ name: 'Home' }}
+      transition={transition}
     >
       <ActionButtons />
       <NavigationStackViewport
@@ -276,6 +286,74 @@ describe('NavigationStackViewport', () => {
       });
 
       expect(document.activeElement).toBe(document.body);
+    });
+
+    describe('while a transition runs', () => {
+      // jsdom does not implement scrollIntoView.
+      const scrollIntoView = vi.fn();
+
+      beforeEach(() => {
+        HTMLElement.prototype.scrollIntoView = scrollIntoView;
+      });
+
+      afterEach(() => {
+        scrollIntoView.mockReset();
+        delete (HTMLElement.prototype as Partial<HTMLElement>).scrollIntoView;
+      });
+
+      it('focuses without scrolling, then scrolls the element into view once it ends', async () => {
+        const focus = vi.spyOn(HTMLElement.prototype, 'focus');
+        render(<FocusStack />);
+
+        await act(async () => {
+          screen.getByTestId('push-detail').click();
+        });
+
+        const detail = screen.getByTestId('focus-Detail');
+        expect(document.activeElement).toBe(detail);
+        expect(focus).toHaveBeenLastCalledWith({ preventScroll: true });
+        expect(scrollIntoView).not.toHaveBeenCalled();
+
+        await act(async () => {
+          vi.advanceTimersByTime(2000);
+        });
+
+        expect(scrollIntoView).toHaveBeenCalledOnce();
+        expect(scrollIntoView).toHaveBeenCalledWith({
+          block: 'nearest',
+          inline: 'nearest',
+        });
+        expect(scrollIntoView.mock.contexts[0]).toBe(detail);
+        focus.mockRestore();
+      });
+
+      it('does not scroll when focus moved on before the transition ended', async () => {
+        render(<FocusStack />);
+
+        await act(async () => {
+          screen.getByTestId('push-detail').click();
+        });
+        screen.getByTestId('pop').focus();
+        await act(async () => {
+          vi.advanceTimersByTime(2000);
+        });
+
+        expect(scrollIntoView).not.toHaveBeenCalled();
+      });
+
+      it('focuses normally when the action does not animate', async () => {
+        const focus = vi.spyOn(HTMLElement.prototype, 'focus');
+        render(<FocusStack transition="none" />);
+
+        await act(async () => {
+          screen.getByTestId('push-detail').click();
+        });
+
+        expect(document.activeElement).toBe(screen.getByTestId('focus-Detail'));
+        expect(focus).toHaveBeenLastCalledWith({ preventScroll: false });
+        expect(scrollIntoView).not.toHaveBeenCalled();
+        focus.mockRestore();
+      });
     });
   });
 
