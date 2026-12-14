@@ -16,19 +16,18 @@ A settings-style panel that builds on the [basic example](/flow-stack/examples/b
 
 ## What it shows
 
-- External controls that navigate the stack from outside the active screen.
+- External controls that navigate the stack from outside the active screen, listed first in the panel.
 - Route parameters across several screens.
-- Switching the viewport anchor between left and right.
-- Route-level transition overrides: `article` uses `fade-scale` and `preferences` uses `slide-up`.
-- An action-level override: **Open article with override** pushes with `fade-scale`.
-- A stack-level transition resolver: it follows the anchor, applies the chosen duration, and uses the chosen root transition for `popToRoot()`.
-- Reduced-motion preferences, and live route and transition state from `useNavigationEntry` and `useNavigationTransitions`.
+- Each level of transition with a preset no other level uses. Each navigation button names its level, and the panel's **Last transition** row shows the preset, action, and duration that last ran:
+  - **Stack resolver:** a horizontal slide that follows the anchor and the chosen duration.
+  - **Route level:** `article` fades and `preferences` slides up.
+  - **Action level:** **Open article with override** slides down, for that push only.
+  - **Pop to root:** the transition chosen in the panel, `fade-scale` at first.
+- Going back reverses the way a screen entered. A pop takes the route-level transition of the screen it returns to, so the resolver returns the leaving screen's own route-level preset for pops.
+- Back buttons inside each screen, so they move with its transition.
+- Reduced-motion preferences, and live route and transition state from `useNavigationEntry`, `useNavigationTransitions`, and the provider's `onTransitionStart`.
 
 Read [Transitions](/flow-stack/guides/transitions/) for how these levels combine.
-
-:::note
-Some of this example's transitions are hard to tell apart, and going back from preferences does not reverse its entry. [#131](https://github.com/clalexander/flow-stack/issues/131) tracks the fix.
-:::
 
 ## Run it yourself
 

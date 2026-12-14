@@ -11,8 +11,27 @@ import {
   type NavigationScreenRenderProps,
   type NavigationTransitionPresetName,
   type NavigationTransitionResolver,
+  type NavigationTransitionRuntimeState,
 } from 'flow-stack';
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
+
+// Each level of transition this example demonstrates uses a preset the others don't, so you
+// can tell them apart:
+// - Stack resolver: a horizontal slide (`slide-inline`, or `slide-opposite` when anchored right).
+// - Route level: articles fade and preferences slide up.
+// - Action level: one button overrides an article's fade with a slide down.
+// - Pop to root: chosen in the panel, `fade-scale` at first.
+
+/** Route-level transitions by route name. The stack resolver reuses them for pops. */
+const ROUTE_TRANSITIONS: Readonly<
+  Partial<Record<string, NavigationTransitionPresetName>>
+> = {
+  article: 'fade',
+  preferences: 'slide-up',
+};
+
+/** The action-level override for one push of an article. */
+const OVERRIDE_TRANSITION: NavigationTransitionPresetName = 'slide-down';
 
 function toTitleCase(s: string): string {
   return s
@@ -21,115 +40,199 @@ function toTitleCase(s: string): string {
     .join(' ');
 }
 
-function HomeScreen() {
+/**
+ * The frame every screen shares. The back buttons are part of the screen, so they move with
+ * its transition.
+ */
+function Screen({
+  eyebrow,
+  title,
+  isRoot,
+  index,
+  children,
+}: {
+  eyebrow: string;
+  title: string;
+  isRoot: boolean;
+  index: number;
+  children: ReactNode;
+}) {
   const navigation = useNavigationStack();
 
   return (
     <div style={screenStyle}>
-      <span style={eyebrowStyle}>Home</span>
-      <h1 style={titleStyle}>Advanced Example</h1>
+      {!isRoot && (
+        <button
+          type="button"
+          style={backButtonStyle}
+          onClick={() => navigation.pop()}
+        >
+          <FontAwesomeIcon icon={faArrowLeft} />
+          Back
+        </button>
+      )}
+
+      {index > 1 && (
+        <button
+          type="button"
+          style={backToRootButtonStyle}
+          onClick={() => navigation.popToRoot()}
+        >
+          <FontAwesomeIcon icon={faArrowUp} />
+          Back to root
+        </button>
+      )}
+
+      <span style={eyebrowStyle}>{eyebrow}</span>
+      <h1 style={titleStyle}>{title}</h1>
+      {children}
+    </div>
+  );
+}
+
+/** A navigation button that names the transition level it demonstrates. */
+function NavigateButton({
+  label,
+  level,
+  onClick,
+}: {
+  label: string;
+  level: string;
+  onClick: () => void;
+}) {
+  return (
+    <button type="button" style={buttonStyle} onClick={onClick}>
+      {label}
+      <span style={buttonLevelStyle}>{level}</span>
+    </button>
+  );
+}
+
+function HomeScreen({ isRoot, index }: NavigationScreenRenderProps) {
+  const navigation = useNavigationStack();
+
+  return (
+    <Screen
+      eyebrow="Home"
+      title="Advanced Example"
+      isRoot={isRoot}
+      index={index}
+    >
       <p style={textStyle}>
-        This example shows custom transitions, external controls, route params,
-        and stack debugging.
+        Each button uses a different level of transition. The panel names the
+        transition that last ran.
       </p>
 
       <div style={buttonGroupStyle}>
-        <button
-          style={buttonStyle}
+        <NavigateButton
+          label="Open category"
+          level="Stack resolver: horizontal slide"
           onClick={() => navigation.push('category', { name: 'Guides' })}
-        >
-          Open category
-        </button>
+        />
 
-        <button
-          style={buttonStyle}
+        <NavigateButton
+          label="Open article with override"
+          level={`Action level: ${OVERRIDE_TRANSITION}`}
           onClick={() =>
             navigation.push(
               'article',
               { slug: 'getting-started' },
-              { transition: 'fade-scale' },
+              { transition: OVERRIDE_TRANSITION },
             )
           }
-        >
-          Open article with override
-        </button>
+        />
 
-        <button
-          style={buttonStyle}
+        <NavigateButton
+          label="Open preferences"
+          level={`Route level: ${ROUTE_TRANSITIONS.preferences}`}
           onClick={() => navigation.push('preferences')}
-        >
-          Open preferences
-        </button>
+        />
       </div>
-    </div>
+    </Screen>
   );
 }
 
 function CategoryScreen({
   params,
+  isRoot,
+  index,
 }: NavigationScreenRenderProps<{ name?: string }>) {
   const navigation = useNavigationStack();
 
   return (
-    <div style={screenStyle}>
-      <span style={eyebrowStyle}>Category</span>
-      <h1 style={titleStyle}>{params.name ?? 'Unknown Category'}</h1>
+    <Screen
+      eyebrow="Category"
+      title={params.name ?? 'Unknown Category'}
+      isRoot={isRoot}
+      index={index}
+    >
       <p style={textStyle}>
-        This route uses the viewport default slide transition.
+        Categories have no route-level transition, so the stack resolver&rsquo;s
+        horizontal slide moves them in and out.
       </p>
 
       <div style={buttonGroupStyle}>
-        <button
-          style={buttonStyle}
+        <NavigateButton
+          label="Open article"
+          level={`Route level: ${ROUTE_TRANSITIONS.article}`}
           onClick={() =>
             navigation.push('article', {
               slug: `${(params.name ?? 'guides').toLowerCase()}-overview`,
             })
           }
-        >
-          Open article
-        </button>
+        />
       </div>
-    </div>
+    </Screen>
   );
 }
 
 function ArticleScreen({
   params,
+  isRoot,
+  index,
 }: NavigationScreenRenderProps<{ slug?: string }>) {
   const navigation = useNavigationStack();
 
   return (
-    <div style={screenStyle}>
-      <span style={eyebrowStyle}>Article</span>
-      <h1 style={titleStyle}>
-        {toTitleCase(params.slug ?? 'Unknown Article')}
-      </h1>
-      <p style={textStyle}>This route has a route-level fade transition.</p>
+    <Screen
+      eyebrow="Article"
+      title={toTitleCase(params.slug ?? 'Unknown Article')}
+      isRoot={isRoot}
+      index={index}
+    >
+      <p style={textStyle}>
+        Articles have a route-level {ROUTE_TRANSITIONS.article} transition. An
+        action-level override replaces it for one push. Going back reverses the
+        route-level transition.
+      </p>
 
       <div style={buttonGroupStyle}>
-        <button
-          style={buttonStyle}
+        <NavigateButton
+          label="Push another article"
+          level={`Route level: ${ROUTE_TRANSITIONS.article}`}
           onClick={() =>
             navigation.push('article', { slug: 'related-article' })
           }
-        >
-          Push another article
-        </button>
+        />
       </div>
-    </div>
+    </Screen>
   );
 }
 
-function PreferencesScreen() {
+function PreferencesScreen({ isRoot, index }: NavigationScreenRenderProps) {
   return (
-    <div style={screenStyle}>
-      <span style={eyebrowStyle}>Preferences</span>
-      <h1 style={titleStyle}>Settings Panel</h1>
+    <Screen
+      eyebrow="Preferences"
+      title="Settings Panel"
+      isRoot={isRoot}
+      index={index}
+    >
       <p style={textStyle}>
-        This route uses a route-level vertical transition.
+        Preferences has a route-level {ROUTE_TRANSITIONS.preferences}{' '}
+        transition. Going back reverses it: the stack resolver returns the same
+        preset for the pop, and the backward direction plays it in reverse.
       </p>
-    </div>
+    </Screen>
   );
 }
 
@@ -143,6 +246,17 @@ const TRANSITION_PRESETS: NavigationTransitionPresetName[] = [
   'none',
 ];
 
+function describeTransition(
+  transition: NavigationTransitionRuntimeState | null,
+): string {
+  if (!transition) {
+    return 'none yet';
+  }
+
+  const { actionType, spec } = transition;
+  return `${spec.preset ?? 'custom'} · ${actionType} · ${spec.duration ?? 0}ms`;
+}
+
 function ControlsPanel({
   anchor,
   onAnchorChange,
@@ -150,8 +264,9 @@ function ControlsPanel({
   onReducedMotionChange,
   duration,
   onDurationChange,
-  rootTransitionPreset,
-  onRootTransitionPresetChange,
+  popToRootPreset,
+  onPopToRootPresetChange,
+  lastTransition,
 }: {
   anchor: 'left' | 'right';
   onAnchorChange: (value: 'left' | 'right') => void;
@@ -159,8 +274,9 @@ function ControlsPanel({
   onReducedMotionChange: (value: NavigationReducedMotionPreference) => void;
   duration: number;
   onDurationChange: (value: number) => void;
-  rootTransitionPreset: NavigationTransitionPresetName;
-  onRootTransitionPresetChange: (value: NavigationTransitionPresetName) => void;
+  popToRootPreset: NavigationTransitionPresetName;
+  onPopToRootPresetChange: (value: NavigationTransitionPresetName) => void;
+  lastTransition: NavigationTransitionRuntimeState | null;
 }) {
   const navigation = useNavigationStack();
   const entry = useNavigationEntry();
@@ -170,6 +286,73 @@ function ControlsPanel({
     <aside style={panelStyle}>
       <div style={panelSectionStyle}>
         <h2 style={panelTitleStyle}>Controls</h2>
+
+        <div style={{ ...buttonGroupStyle, marginTop: 0 }}>
+          <NavigateButton
+            label="Push article"
+            level={`Route level: ${ROUTE_TRANSITIONS.article}`}
+            onClick={() =>
+              navigation.push('article', { slug: 'from-controls' })
+            }
+          />
+
+          <button
+            type="button"
+            style={buttonStyle}
+            onClick={() => navigation.pop()}
+          >
+            Pop
+          </button>
+
+          <button
+            type="button"
+            style={buttonStyle}
+            onClick={() => navigation.popToRoot()}
+          >
+            Pop to root
+          </button>
+        </div>
+
+        <div style={controlGroupStyle}>
+          <label style={controlLabelStyle} htmlFor="pop-to-root-select">
+            Pop to root transition
+          </label>
+          <select
+            id="pop-to-root-select"
+            style={selectStyle}
+            value={popToRootPreset}
+            onChange={(e) =>
+              onPopToRootPresetChange(
+                e.target.value as NavigationTransitionPresetName,
+              )
+            }
+          >
+            {TRANSITION_PRESETS.map((p) => (
+              <option key={p} value={p}>
+                {p}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <div style={controlGroupStyle}>
+          <label style={controlLabelStyle} htmlFor="duration-slider">
+            Duration
+          </label>
+          <div style={sliderRowStyle}>
+            <input
+              id="duration-slider"
+              type="range"
+              min={50}
+              max={2000}
+              step={10}
+              value={duration}
+              onChange={(e) => onDurationChange(Number(e.target.value))}
+              style={sliderStyle}
+            />
+            <span style={sliderValueStyle}>{duration}ms</span>
+          </div>
+        </div>
 
         <div style={controlGroupStyle}>
           <label style={controlLabelStyle} htmlFor="anchor-select">
@@ -205,66 +388,6 @@ function ControlsPanel({
             <option value="never">Never</option>
           </select>
         </div>
-
-        <div style={controlGroupStyle}>
-          <label style={controlLabelStyle} htmlFor="duration-slider">
-            Duration
-          </label>
-          <div style={sliderRowStyle}>
-            <input
-              id="duration-slider"
-              type="range"
-              min={50}
-              max={2000}
-              step={10}
-              value={duration}
-              onChange={(e) => onDurationChange(Number(e.target.value))}
-              style={sliderStyle}
-            />
-            <span style={sliderValueStyle}>{duration}ms</span>
-          </div>
-        </div>
-
-        <div style={controlGroupStyle}>
-          <label style={controlLabelStyle} htmlFor="root-transition-select">
-            Root transition
-          </label>
-          <select
-            id="root-transition-select"
-            style={selectStyle}
-            value={rootTransitionPreset}
-            onChange={(e) =>
-              onRootTransitionPresetChange(
-                e.target.value as NavigationTransitionPresetName,
-              )
-            }
-          >
-            {TRANSITION_PRESETS.map((p) => (
-              <option key={p} value={p}>
-                {p}
-              </option>
-            ))}
-          </select>
-        </div>
-
-        <div style={{ ...buttonGroupStyle, marginTop: 0 }}>
-          <button
-            style={buttonStyle}
-            onClick={() =>
-              navigation.push('article', { slug: 'from-controls' })
-            }
-          >
-            Push from controls
-          </button>
-
-          <button style={buttonStyle} onClick={() => navigation.pop()}>
-            Pop
-          </button>
-
-          <button style={buttonStyle} onClick={() => navigation.popToRoot()}>
-            Pop to root
-          </button>
-        </div>
       </div>
 
       <div style={panelSectionStyle}>
@@ -287,6 +410,13 @@ function ControlsPanel({
           </div>
 
           <div style={definitionRowStyle}>
+            <dt style={definitionTermStyle}>Last transition</dt>
+            <dd style={definitionValueStyle}>
+              {describeTransition(lastTransition)}
+            </dd>
+          </div>
+
+          <div style={definitionRowStyle}>
             <dt style={definitionTermStyle}>Transitioning</dt>
             <dd style={definitionValueStyle}>{transition.phase ?? 'idle'}</dd>
           </div>
@@ -301,71 +431,26 @@ function ControlsPanel({
   );
 }
 
-function BackButtonsOverlay({
-  anchor,
-  duration,
-}: {
-  anchor: 'left' | 'right';
-  duration: number;
-}) {
-  const navigation = useNavigationStack();
-  const { isRoot, index } = useNavigationEntry();
-
-  const translateX = isRoot ? (anchor === 'left' ? '100%' : '-100%') : '0%';
-
-  return (
-    <div
-      style={{
-        position: 'absolute',
-        inset: 0,
-        pointerEvents: 'none',
-        zIndex: 10,
-        transform: `translateX(${translateX})`,
-        transition: `transform ${duration}ms ease, opacity ${duration}ms ease`,
-        opacity: isRoot ? 0 : 1,
-      }}
-    >
-      <button
-        style={{ ...backButtonStyle, pointerEvents: 'auto' }}
-        onClick={() => navigation.pop()}
-        aria-label="Back"
-      >
-        <FontAwesomeIcon icon={faArrowLeft} />
-        Back
-      </button>
-
-      {index > 1 && (
-        <button
-          style={{ ...backToRootButtonStyle, pointerEvents: 'auto' }}
-          onClick={() => navigation.popToRoot()}
-          aria-label="Back to root"
-        >
-          <FontAwesomeIcon icon={faArrowUp} />
-          Back to root
-        </button>
-      )}
-    </div>
-  );
-}
-
 function ExampleShell({
   anchor,
   reducedMotion,
   duration,
-  rootTransitionPreset,
+  popToRootPreset,
+  lastTransition,
   onAnchorChange,
   onReducedMotionChange,
   onDurationChange,
-  onRootTransitionPresetChange,
+  onPopToRootPresetChange,
 }: {
   anchor: 'left' | 'right';
   reducedMotion: NavigationReducedMotionPreference;
   duration: number;
-  rootTransitionPreset: NavigationTransitionPresetName;
+  popToRootPreset: NavigationTransitionPresetName;
+  lastTransition: NavigationTransitionRuntimeState | null;
   onAnchorChange: (value: 'left' | 'right') => void;
   onReducedMotionChange: (value: NavigationReducedMotionPreference) => void;
   onDurationChange: (value: number) => void;
-  onRootTransitionPresetChange: (value: NavigationTransitionPresetName) => void;
+  onPopToRootPresetChange: (value: NavigationTransitionPresetName) => void;
 }) {
   return (
     <div style={shellStyle}>
@@ -376,12 +461,12 @@ function ExampleShell({
         onReducedMotionChange={onReducedMotionChange}
         duration={duration}
         onDurationChange={onDurationChange}
-        rootTransitionPreset={rootTransitionPreset}
-        onRootTransitionPresetChange={onRootTransitionPresetChange}
+        popToRootPreset={popToRootPreset}
+        onPopToRootPresetChange={onPopToRootPresetChange}
+        lastTransition={lastTransition}
       />
 
-      <div style={{ ...frameStyle, position: 'relative' }}>
-        <BackButtonsOverlay anchor={anchor} duration={duration} />
+      <div style={frameStyle}>
         <NavigationStackViewport
           anchor={anchor}
           reducedMotion={reducedMotion}
@@ -399,12 +484,12 @@ const routes: NavigationRouteRegistry = [
   {
     name: 'article',
     component: ArticleScreen,
-    transition: 'fade-scale',
+    transition: ROUTE_TRANSITIONS.article,
   },
   {
     name: 'preferences',
     component: PreferencesScreen,
-    transition: 'slide-up',
+    transition: ROUTE_TRANSITIONS.preferences,
   },
 ];
 
@@ -414,20 +499,33 @@ export function AdvancedExample() {
   const [reducedMotion, setReducedMotion] =
     useState<NavigationReducedMotionPreference>('system');
   const [duration, setDuration] = useState(250);
-  const [rootTransitionPreset, setRootTransitionPreset] =
-    useState<NavigationTransitionPresetName>('slide-inline');
+  const [popToRootPreset, setPopToRootPreset] =
+    useState<NavigationTransitionPresetName>('fade-scale');
+  const [lastTransition, setLastTransition] =
+    useState<NavigationTransitionRuntimeState | null>(null);
 
   const transitionResolver = useMemo<NavigationTransitionResolver>(
     () => (context) => {
       if (context.actionType === 'popToRoot') {
-        return { preset: rootTransitionPreset, duration };
+        return { preset: popToRootPreset, duration };
       }
+
+      // A pop takes the route-level transition of the screen it returns to, and this one is
+      // used only when that screen has none. Returning the leaving screen's own route-level
+      // preset makes the pop play its entry in reverse.
+      const leavingPreset = context.fromEntry
+        ? ROUTE_TRANSITIONS[context.fromEntry.routeName]
+        : undefined;
+      if (context.actionType === 'pop' && leavingPreset) {
+        return { preset: leavingPreset, duration };
+      }
+
       return {
         preset: anchor === 'right' ? 'slide-opposite' : 'slide-inline',
         duration,
       };
     },
-    [anchor, duration, rootTransitionPreset],
+    [anchor, duration, popToRootPreset],
   );
 
   return (
@@ -437,16 +535,18 @@ export function AdvancedExample() {
       routes={routes}
       transition={transitionResolver}
       reducedMotion={reducedMotion}
+      onTransitionStart={({ transition }) => setLastTransition(transition)}
     >
       <ExampleShell
         anchor={anchor}
         reducedMotion={reducedMotion}
         duration={duration}
-        rootTransitionPreset={rootTransitionPreset}
+        popToRootPreset={popToRootPreset}
+        lastTransition={lastTransition}
         onAnchorChange={setAnchor}
         onReducedMotionChange={setReducedMotion}
         onDurationChange={setDuration}
-        onRootTransitionPresetChange={setRootTransitionPreset}
+        onPopToRootPresetChange={setPopToRootPreset}
       />
     </NavigationStackProvider>
   );
@@ -569,6 +669,13 @@ const buttonStyle: React.CSSProperties = {
   background: '#111827',
   color: '#ffffff',
   textAlign: 'left',
+};
+
+const buttonLevelStyle: React.CSSProperties = {
+  display: 'block',
+  marginTop: 2,
+  fontSize: 12,
+  color: '#d4d4d4',
 };
 
 const definitionListStyle: React.CSSProperties = {
