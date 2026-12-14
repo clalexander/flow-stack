@@ -8,7 +8,7 @@ import starlightLinksValidator from 'starlight-links-validator';
 import starlightThemeNova from 'starlight-theme-nova';
 import starlightTypeDoc, { typeDocSidebarGroup } from 'starlight-typedoc';
 
-import { repository } from './src/site.ts';
+import { npmPackageUrl, repository } from './src/site.ts';
 
 // GitHub Pages serves the project site under the repository name. The standalone examples are
 // built with the same base and copied beside the docs (.github/scripts/build-pages-examples.ts).
@@ -55,15 +55,16 @@ export default defineConfig({
       // src/pages/favicon.svg.ts serves the logo at this path.
       favicon: '/favicon.svg',
       logo: { src: './src/assets/logo.svg' },
-      social: [{ icon: 'github', label: 'GitHub', href: repository }],
+      social: [
+        { icon: 'github', label: 'GitHub', href: repository },
+        { icon: 'npm', label: 'npm', href: npmPackageUrl },
+      ],
       editLink: { baseUrl: `${repository}/edit/dev/apps/docs/` },
       customCss: ['./src/styles/theme.css'],
-      // Shows the Built with Starlight link at the foot of every page.
-      credits: true,
       components: {
         // Shows the library version beside the title, on top of the Nova theme's own title.
         SiteTitle: './src/components/SiteTitle.astro',
-        // Adds the copyright, license, and project links below Starlight's own footer.
+        // Adds the copyright, license, issue link, and Starlight credit below Starlight's footer.
         Footer: './src/components/Footer.astro',
       },
       sidebar: [

@@ -1,17 +1,13 @@
 ---
-// Starlight's footer (the edit link, the previous and next pages, and the Starlight credit),
-// followed by a strip on every page: the copyright and license, and links to the npm package
-// and the issue tracker.
+// Starlight's footer (the edit link and the previous and next pages), followed by a strip on
+// every page: the copyright and license, a link to the issue tracker, and the Starlight credit.
+// The credit is rendered here rather than with Starlight's `credits` option, which would place
+// it above the strip.
+import { Icon } from '@astrojs/starlight/components';
 import StarlightFooter from '@astrojs/starlight/components/Footer.astro';
 
 import license from '../../../../LICENSE?raw';
-import {
-  author,
-  licenseName,
-  licenseUrl,
-  newIssueUrl,
-  npmPackageUrl,
-} from '../site';
+import { author, licenseName, licenseUrl, newIssueUrl } from '../site';
 
 // The year comes from the license's copyright line, so the footer and LICENSE always agree.
 const copyrightYear = /Copyright \(c\) (\d{4})/.exec(license)?.[1];
@@ -25,25 +21,24 @@ if (!copyrightYear) {
 <StarlightFooter />
 
 <div class="site-footer">
-  <p>
-    © {copyrightYear} <a href={author.url}>{author.name}</a>.
-    Released under the <a href={licenseUrl}>{licenseName}</a>.
-  </p>
-  <nav aria-label="Project links">
-    <ul>
-      <li><a href={npmPackageUrl}>npm</a></li>
-      <li><a href={newIssueUrl}>Report an issue</a></li>
-    </ul>
-  </nav>
+  <div class="site-footer-row">
+    <p>
+      © {copyrightYear} <a href={author.url}>{author.name}</a>.
+      Released under the <a href={licenseUrl}>{licenseName}</a>.
+    </p>
+    <a href={newIssueUrl}>Report an issue</a>
+  </div>
+  <a class="kudos" href="https://starlight.astro.build">
+    <Icon name="starlight" />
+    {Astro.locals.t('builtWithStarlight.label')}
+  </a>
 </div>
 
 <style>
   .site-footer {
     display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: 0.5rem 1.5rem;
+    flex-direction: column;
+    gap: 1.5rem;
     margin-top: 1rem;
     padding-top: 1.5rem;
     border-top: 1px solid var(--sl-color-hairline);
@@ -51,17 +46,16 @@ if (!copyrightYear) {
     font-size: var(--sl-text-xs);
   }
 
-  .site-footer p {
-    margin: 0;
-  }
-
-  .site-footer ul {
+  .site-footer-row {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.5rem 1.25rem;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.5rem 1.5rem;
+  }
+
+  .site-footer p {
     margin: 0;
-    padding: 0;
-    list-style: none;
   }
 
   .site-footer a {
@@ -79,5 +73,23 @@ if (!copyrightYear) {
   .site-footer a:hover,
   .site-footer a:focus-visible {
     color: var(--sl-color-text-accent);
+  }
+
+  /* Matches the credit Starlight's own footer shows with its `credits` option. */
+  .site-footer .kudos {
+    display: flex;
+    align-items: center;
+    gap: 0.5em;
+    margin-inline: auto;
+    color: var(--sl-color-gray-3);
+  }
+
+  .site-footer .kudos:hover,
+  .site-footer .kudos:focus-visible {
+    color: var(--sl-color-white);
+  }
+
+  .site-footer .kudos :global(svg) {
+    color: var(--sl-color-orange);
   }
 </style>
