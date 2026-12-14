@@ -1,44 +1,62 @@
-# flow-stack
+<p align="center">
+  <a href="https://clalexander.github.io/flow-stack/">
+    <img src="https://clalexander.github.io/flow-stack/favicon.svg" width="88" height="88" alt="" />
+  </a>
+</p>
 
-Stack-based navigation for React — designed to live inside a container, not own the page.
+<h1 align="center">Flow Stack</h1>
 
-[![CI](https://github.com/clalexander/flow-stack/actions/workflows/ci.yml/badge.svg?branch=main&event=push)](https://github.com/clalexander/flow-stack/actions/workflows/ci.yml)
-[![npm version](https://img.shields.io/npm/v/flow-stack)](https://www.npmjs.com/package/flow-stack)
-[![npm downloads](https://img.shields.io/npm/dm/flow-stack)](https://www.npmjs.com/package/flow-stack)
-[![License](https://img.shields.io/github/license/clalexander/flow-stack)](https://github.com/clalexander/flow-stack/blob/main/LICENSE)
-[![GitHub release](https://img.shields.io/github/v/release/clalexander/flow-stack)](https://github.com/clalexander/flow-stack/releases)
+<p align="center">
+  Container-native navigation for React. Build push and pop flows inside a sidebar, sheet, modal, or panel without handing over the whole page.
+</p>
 
-## What it is
+<p align="center">
+  <a href="https://clalexander.github.io/flow-stack/"><strong>Documentation</strong></a>
+  ·
+  <a href="https://clalexander.github.io/flow-stack/getting-started/quick-start/">Quick start</a>
+  ·
+  <a href="https://clalexander.github.io/flow-stack/examples/">Live examples</a>
+  ·
+  <a href="https://clalexander.github.io/flow-stack/api/readme/">API reference</a>
+  ·
+  <a href="https://clalexander.github.io/flow-stack/changelog/">Changelog</a>
+</p>
 
-`flow-stack` is a React library for push/pop navigation inside an existing UI container — a sidebar, a sheet, a modal, an expandable panel, or any fixed-size region. It manages the entry stack, animated scene transitions, and route params, while leaving layout, sizing, and the outer shell entirely up to you.
+<p align="center">
+  <a href="https://github.com/clalexander/flow-stack/actions/workflows/release.yml?query=branch%3Amain"><img src="https://img.shields.io/github/actions/workflow/status/clalexander/flow-stack/release.yml?branch=main&label=CI" alt="CI status" /></a>
+  <a href="https://www.npmjs.com/package/flow-stack"><img src="https://img.shields.io/npm/v/flow-stack" alt="npm version" /></a>
+  <a href="https://www.npmjs.com/package/flow-stack"><img src="https://img.shields.io/npm/dm/flow-stack" alt="npm downloads" /></a>
+  <a href="https://clalexander.github.io/flow-stack/"><img src="https://img.shields.io/badge/docs-online-4f46e5" alt="Documentation" /></a>
+  <a href="https://github.com/clalexander/flow-stack/blob/main/LICENSE"><img src="https://img.shields.io/github/license/clalexander/flow-stack" alt="License" /></a>
+</p>
 
-## Why it exists
+## Why Flow Stack
 
-Most React navigation libraries assume they own the URL or the full viewport. `flow-stack` makes no such assumption. It is headless by default: bring your own container, mount it wherever you need it, and use as many independent stacks on one screen as you like.
+Most React navigation libraries assume they own the URL or the whole viewport. Flow Stack doesn't. A stack fills the container you give it, so it fits a drawer, a sheet, a modal, or any fixed-size region, and you can mount as many independent stacks on one screen as you need. It ships no stylesheet and renders no chrome: layout, sizing, and the outer shell stay yours.
 
-## Key features
+**[Read the documentation](https://clalexander.github.io/flow-stack/)** for guides, live demos you can try in the browser, and the full API reference.
 
-- **Push / pop / replace / reset** — full navigation action set with direction awareness
-- **Param-driven screens** — typed params per route, with optional defaults
-- **Route guards** — async `canEnter` / `canLeave` per route; return or resolve to `false` to block a navigation action
-- **Animated transitions** — 7 built-in presets, fully customisable via `translate`, `opacity`, `scale`, `easing`, `enterCurve`, `exitCurve`, `stagger`
-- **Priority-aware transition resolution** — stack → route → action, with timing and style merged independently so `duration` set at the stack level survives a string preset at the route level
-- **Reduced motion** — `reducedMotion` prop on the provider; respects `prefers-reduced-motion` by default
-- **Multiple independent stacks** — mount as many `NavigationStackProvider` instances as you need; each is fully isolated and identified by its `id`
-- **Controlled and uncontrolled** — manage state externally or let the library own it
-- **Headless controller** — use `createNavigationStackController` outside React for testing or state-machine integration
-- **Accessibility** — focus management and ARIA live regions out of the box
+## Features
+
+- **Push, pop, replace, and reset**: the full set of stack actions, each aware of its direction.
+- **Typed route params**: params per route, with optional defaults.
+- **Route guards**: async `canEnter` and `canLeave` per route. Return or resolve to `false` to block a navigation.
+- **Animated transitions**: seven built-in presets (`slide-inline`, `slide-opposite`, `slide-up`, `slide-down`, `fade`, `fade-scale`, and `none`), or your own with `translate`, `opacity`, `scale`, `easing`, `enterCurve`, `exitCurve`, and `stagger`.
+- **Layered transition resolution**: action options override the route's transition, which overrides the stack's. Timing and style merge separately, so a stack-level `duration` survives a route-level preset.
+- **Anchoring**: anchor the viewport to the `right` or `bottom` of its container, and slides mirror to match.
+- **Reduced motion**: follows `prefers-reduced-motion` by default. The provider's `reducedMotion` prop overrides it.
+- **Multiple independent stacks**: each `NavigationStackProvider` is isolated and identified by its `id`.
+- **Controlled or uncontrolled**: own the state with `state` and `onStateChange`, or let the provider own it.
+- **Headless controller**: `createNavigationStackController` runs a stack outside React, for tests or state machines.
+- **Accessible**: focus moves to the incoming scene after each navigation, and an opt-in live region (`ariaLiveMode`) announces it.
 
 ## Installation
 
 ```bash
-# pnpm
-pnpm install flow-stack
-
-# npm
+pnpm add flow-stack
+# or
 npm install flow-stack
-
-# yarn
+# or
 yarn add flow-stack
 ```
 
@@ -53,24 +71,38 @@ import {
   NavigationStackViewport,
   useNavigationStack,
 } from 'flow-stack';
+import type { NavigationParams, NavigationScreenRenderProps } from 'flow-stack';
+
+interface DetailsParams extends NavigationParams {
+  id: string;
+}
 
 function HomeScreen() {
   const nav = useNavigationStack();
-  return <button onClick={() => nav.push('details', { id: '1' })}>Open</button>;
+
+  return (
+    <button type="button" onClick={() => nav.push('details', { id: '1' })}>
+      Open details
+    </button>
+  );
 }
 
-function DetailsScreen({ params }) {
+function DetailsScreen({ params }: NavigationScreenRenderProps<DetailsParams>) {
   const nav = useNavigationStack();
+
   return (
     <div>
       <p>ID: {params.id}</p>
-      <button onClick={() => nav.pop()}>Back</button>
+      <button type="button" onClick={() => nav.pop()}>
+        Back
+      </button>
     </div>
   );
 }
 
 export function App() {
   return (
+    // Flow Stack fills its container, so give the container a size.
     <div style={{ width: 360, height: 600 }}>
       <NavigationStackProvider id="main" initialRoute={{ name: 'home' }}>
         <NavigationStackScreen name="home" component={HomeScreen} />
@@ -82,54 +114,47 @@ export function App() {
 }
 ```
 
-## Core concepts at a glance
+Try it live in the [quick start](https://clalexander.github.io/flow-stack/getting-started/quick-start/), then read [Core concepts](https://clalexander.github.io/flow-stack/getting-started/concepts/) for the state and rendering model.
 
-| Concept              | Description                                                                                                           |
-| -------------------- | --------------------------------------------------------------------------------------------------------------------- |
-| **Provider**         | Owns the stack state. One per independent navigation context.                                                         |
-| **Screen**           | Declares a named route and its component.                                                                             |
-| **Viewport**         | Renders the visible scenes and runs transitions. Separate from the provider so you can position it freely.            |
-| **Scene**            | Individual scene container rendered by the viewport. Exposed for custom `renderScene` implementations.                |
-| **Controller**       | The headless state machine. The provider wraps one internally; you can also create one directly.                      |
-| `useNavigationStack` | Hook that gives any component inside the provider access to `push`, `pop`, `replace`, `reset`, and the current state. |
+## Documentation
 
-Transitions are resolved in priority order: **action options → route-level transition → stack-level transition → built-in fallback**. Timing fields (`duration`, `easing`, `enterCurve`, `exitCurve`, `stagger`) and style fields (`preset`, `translate`, `opacity`, `scale`) are merged independently so you can mix a string preset at the route level with a custom duration at the stack level.
+The [Flow Stack docs](https://clalexander.github.io/flow-stack/) cover:
+
+- **[Getting started](https://clalexander.github.io/flow-stack/getting-started/installation/)**: installation, the quick start, and core concepts.
+- **[Guides](https://clalexander.github.io/flow-stack/guides/provider/)**: the provider, the viewport, transitions, guards and matchers, and accessibility.
+- **[Examples](https://clalexander.github.io/flow-stack/examples/)**: complete apps that run in the page, each with its source.
+- **[API reference](https://clalexander.github.io/flow-stack/api/readme/)**: every export, generated from the library source.
+- **[Changelog](https://clalexander.github.io/flow-stack/changelog/)**: what changed in each release.
 
 ## Examples
 
-Try the interactive examples, embedded in the [docs](https://clalexander.github.io/flow-stack/examples/) or as standalone apps:
+Every example runs live in the [docs](https://clalexander.github.io/flow-stack/examples/), with its full source:
 
-- [Basic example](https://clalexander.github.io/flow-stack/basic/): a minimal two-screen stack using `push`, `pop`, and default slide transitions.
-- [Advanced example](https://clalexander.github.io/flow-stack/advanced/): custom transitions, route params, external controls, reduced-motion settings, and stack state debugging.
+- **[Basic](https://clalexander.github.io/flow-stack/examples/basic/)**: a minimal two-screen stack using `push`, `pop`, and the default slide transition.
+- **[Advanced](https://clalexander.github.io/flow-stack/examples/advanced/)**: external controls, transition overrides and resolvers, reduced motion, anchoring, and live stack state.
+- **[Nested menu](https://clalexander.github.io/flow-stack/examples/nested-menu/)**: a drill-down menu where Back and breadcrumbs return to any parent level.
+- **[Onboarding](https://clalexander.github.io/flow-stack/examples/onboarding/)**: a multi-step flow with a progress bar, where answers survive going back and finishing resets the stack.
 
-The example source and local run instructions are in [`examples/`](./examples/).
+The basic and advanced examples are also standalone apps, ready to copy: open the [basic](https://clalexander.github.io/flow-stack/basic/) and [advanced](https://clalexander.github.io/flow-stack/advanced/) apps on their own, or see [`examples/`](./examples/) for their source and how to run them locally.
 
-The docs also show common patterns, each with its full source: [nested menu navigation](https://clalexander.github.io/flow-stack/examples/nested-menu/) and an [onboarding walkthrough](https://clalexander.github.io/flow-stack/examples/onboarding/).
-
-## Docs
-
-The published guides, live demos, and API reference are at [clalexander.github.io/flow-stack](https://clalexander.github.io/flow-stack/). Questions and requests are welcome on the [GitHub issues page](https://github.com/clalexander/flow-stack/issues).
-
-Contributor and maintainer documentation lives in [`docs/`](./docs/README.md).
-
-## API summary
+## API at a glance
 
 **Components**
 
 | Name                      | Purpose                                                                         |
 | ------------------------- | ------------------------------------------------------------------------------- |
-| `NavigationStackProvider` | Stack state, route registry, transition resolution                              |
-| `NavigationStackViewport` | Scene renderer and animator                                                     |
-| `NavigationStackScreen`   | Declarative route definition (child of provider)                                |
+| `NavigationStackProvider` | Stack state, route registry, and transition resolution                          |
+| `NavigationStackViewport` | Renders and animates the visible scenes                                         |
+| `NavigationStackScreen`   | Declares a named route and its component (child of the provider)                |
 | `NavigationStackScene`    | Scene container element; used when implementing a custom `renderScene` callback |
 
 **Hooks**
 
-| Name                       | Returns                                                                               |
-| -------------------------- | ------------------------------------------------------------------------------------- |
-| `useNavigationStack`       | Full controller — `push`, `pop`, `replace`, `reset`, `setParams`, `state`, and more   |
-| `useNavigationEntry`       | Active entry snapshot — `entry`, `routeName`, `params`, `entryKey`, `index`, `isRoot` |
-| `useNavigationTransitions` | Live transition state — `phase`, `direction`, `anchor`, `isReducedMotion`             |
+| Name                       | Returns                                                                              |
+| -------------------------- | ------------------------------------------------------------------------------------ |
+| `useNavigationStack`       | The controller: `push`, `pop`, `replace`, `reset`, `setParams`, `state`, and more    |
+| `useNavigationEntry`       | Active entry snapshot: `entry`, `routeName`, `params`, `entryKey`, `index`, `isRoot` |
+| `useNavigationTransitions` | Live transition state: `phase`, `direction`, `progress`, `anchor`, `isReducedMotion` |
 
 **Headless**
 
@@ -137,14 +162,16 @@ Contributor and maintainer documentation lives in [`docs/`](./docs/README.md).
 | --------------------------------- | ------------------------------------------- |
 | `createNavigationStackController` | Framework-independent navigation controller |
 
+See the [API reference](https://clalexander.github.io/flow-stack/api/readme/) for every export, prop, and type.
+
 ## Stability
 
 **Actively maintained (1.x).** Flow Stack follows semantic versioning: breaking changes are released as a new major version, not folded into a minor or patch release. See [release operations](./docs/development/release.md) for the exact classification rules.
 
-# Contributing
+## Contributing
 
-Please see the [CONTRIBUTING.md](./CONTRIBUTING.md) file for information on how to contribute to this repository.
+Contributions are welcome. See [CONTRIBUTING.md](./CONTRIBUTING.md) for the workflow, and [`docs/`](./docs/README.md) for contributor and maintainer documentation. Report bugs and request features on [GitHub issues](https://github.com/clalexander/flow-stack/issues/new/choose).
 
-# License
+## License
 
-This repository is licensed under the [MIT License](./LICENSE).
+Released under the [MIT License](./LICENSE).
