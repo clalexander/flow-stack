@@ -31,16 +31,6 @@ const ROUTE_TRANSITIONS: Readonly<
 /** The action-level override for one push of an article. */
 const OVERRIDE_TRANSITION: NavigationTransitionPresetName = 'slide-down';
 
-/** Anchored right, horizontal slides run the other way. */
-const MIRRORED_PRESETS: Readonly<
-  Partial<
-    Record<NavigationTransitionPresetName, NavigationTransitionPresetName>
-  >
-> = {
-  'slide-inline': 'slide-opposite',
-  'slide-opposite': 'slide-inline',
-};
-
 function toTitleCase(s: string): string {
   return s
     .split(/[-\s]+/)
@@ -522,16 +512,11 @@ export function AdvancedExample() {
         return { preset: leavingPreset, duration };
       }
 
-      // Everything else that no route or action overrides uses the chosen default.
-      return {
-        preset:
-          anchor === 'right'
-            ? (MIRRORED_PRESETS[defaultPreset] ?? defaultPreset)
-            : defaultPreset,
-        duration,
-      };
+      // Everything else that no route or action overrides uses the chosen default. The
+      // viewport's anchor mirrors it when anchored right, so the resolver ignores the anchor.
+      return { preset: defaultPreset, duration };
     },
-    [anchor, duration, defaultPreset],
+    [duration, defaultPreset],
   );
 
   return (

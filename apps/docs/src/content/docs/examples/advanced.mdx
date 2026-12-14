@@ -20,11 +20,12 @@ A settings-style panel that builds on the [basic example](/flow-stack/examples/b
 - External controls that navigate the stack from outside the active screen, listed first in the panel.
 - Route parameters across several screens.
 - Each level of transition. Each navigation button in a screen names its level, and the panel's **Last transition** row shows the preset, action, and duration that last ran:
-  - **Default:** the stack resolver applies the transition chosen in the panel, `slide-inline` at first, to every transition that no route or action overrides, pop to root included. Anchored right, `slide-inline` and `slide-opposite` swap.
+  - **Default:** the stack resolver applies the transition chosen in the panel, `slide-inline` at first, to every transition that no route or action overrides, pop to root included.
   - **Route level:** `preferences` slides up.
   - **Action level:** **Open article with override** slides down, for that push only. Other article pushes use the default.
 - Going back from preferences reverses its slide up. A pop takes the route-level transition of the screen it returns to, so the resolver returns the leaving screen's own route-level preset for pops.
 - Back buttons inside each screen, so they move with its transition.
+- The viewport's `anchor`. Anchored right, the viewport mirrors every horizontal slide, whatever level it comes from, so pushed screens enter from the left.
 - Reduced-motion preferences, and live route and transition state from `useNavigationEntry`, `useNavigationTransitions`, and the provider's `onTransitionStart`.
 
 Read [Transitions](/flow-stack/guides/transitions/) for how these levels combine.
