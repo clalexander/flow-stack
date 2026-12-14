@@ -8,8 +8,8 @@ Flow Stack has one authoritative verification contract. Pull requests and releas
 | ------------------------- | ----------------------------------------------------------------------------- | ------------------------------------------------------------- |
 | `ci.yml`                  | Pull requests to any branch, pushes to `dev`, a weekly schedule, and dispatch | Thin caller that runs verification for unprivileged changes   |
 | `verify.yml`              | `workflow_call` only                                                          | Owns all quality and compatibility checks                     |
-| `pages.yml`               | Pushes to `main` and manual dispatch                                          | Builds and deploys the interactive examples to GitHub Pages   |
-| `release.yml`             | Push to `main`, and manual dispatch                                           | Verifies, then publishes or performs an analysis-only dry run |
+| `pages.yml`               | Called by `release.yml`, and manual dispatch                                  | Builds and deploys the docs site and examples to GitHub Pages |
+| `release.yml`             | Push to `main`, and manual dispatch                                           | Verifies, publishes or dry-runs, then deploys Pages           |
 | `pr-title.yml`            | `pull_request`                                                                | Validates conventional pull request titles                    |
 | `react-major-support.yml` | Monthly schedule and manual dispatch                                          | Proposes support for a new React major                        |
 | `dependency-release.yml`  | Pushes to `dev`, and manual dispatch                                          | Promotes merged Dependabot groups                             |
@@ -27,21 +27,22 @@ Every workflow follows the same rules, and the `Workflows` job enforces them:
 - Logic longer than a few lines lives in `.github/scripts/` (shellchecked) rather than inline, except in jobs without a checkout.
 - Every job that installs the workspace uses `.github/actions/setup-workspace`: pnpm from `packageManager` (no Corepack), Node from `.nvmrc` or the matrix, a pnpm cache, and `pnpm install --frozen-lockfile --ignore-scripts`.
 
-The shared actions and scripts (`setup-workspace`, `setup-codeartifact-registry`, `install-verified-tool`, `run-gate.sh`, `require-clean-tree.sh`, `audit-signatures.sh`, `with-git-auth.sh`, `advisory-mode.sh`) are copies of shared templates. Keep them identical to the templates apart from each template's `# Template:` line, which the copies leave out, so a diff against the template shows drift. `.github/zizmor.yml` comes from a template too; it sets zizmor's Dependabot cooldown threshold to this repository's shortest cooldown (2 days), which zizmor would otherwise expect to be 7. The two installs that deliberately bypass the lockfile (the React swap and the consumer install) carry inline zizmor ignores with their reasons. `setup-codeartifact-registry` is unused here: `setup-workspace` skips it because no workflow sets `CODEARTIFACT_SCOPES`.
+The shared actions and scripts (`setup-workspace`, `install-verified-tool`, `run-gate.sh`, `require-clean-tree.sh`, `audit-signatures.sh`, `with-git-auth.sh`, `advisory-mode.sh`) are copies of shared templates. Keep them identical to the templates apart from each template's `# Template:` line, which the copies leave out, and `setup-workspace`'s private-registry step, which this repository has no use for because it never installs from or publishes to AWS CodeArtifact. A diff against the template then shows drift. `.github/zizmor.yml` comes from a template too; it sets zizmor's Dependabot cooldown threshold to this repository's shortest cooldown (2 days), which zizmor would otherwise expect to be 7. The two installs that deliberately bypass the lockfile (the React swap and the consumer install) carry inline zizmor ignores with their reasons.
 
 ## The Verification Contract
 
-`verify.yml` runs eight working jobs and one aggregate. Each blocking step runs through `.github/scripts/run-gate.sh`, so a failure adds one error annotation naming the command to run locally, and each Node job ends with a check that it left the working tree clean.
+`verify.yml` runs nine working jobs and one aggregate. Each blocking step runs through `.github/scripts/run-gate.sh`, so a failure adds one error annotation naming the command to run locally, and each Node job ends with a check that it left the working tree clean.
 
 1. **Prepare compatibility matrix** derives the supported React majors from package metadata (`.github/scripts/react-matrix.ts`).
 2. **Quality** reports all dependency advisories, blocks on fixable advisories (see [Supply-Chain Audits](#supply-chain-audits) for when they only warn) and on signature failures, then checks formatting, builds, lints, and typechecks. It packs the package and uploads the tarball for the consumer job.
 3. **Test** runs typecheck, build, and tests across every supported Node major and React major with `fail-fast: false`. Coverage is not enforced yet ([#114](https://github.com/clalexander/flow-stack/issues/114)); when it is, this step runs `pnpm test:coverage`.
 4. **Consumer on the minimum Node version** installs the packed tarball with npm on the exact `engines.node` floor (22.12.0), with React 18 and no development tooling, and imports it. The test tooling needs a newer Node 22, so this job checks the promise consumers rely on.
 5. **Examples** builds both Vite example packages.
-6. **Release tooling** runs `semantic-release --version` on the release runtime. semantic-release checks its Node engine range first, so a release-tool upgrade that needs a newer runtime fails here instead of at release time.
-7. **Workflows** runs shellcheck on the scripts, actionlint on the workflows, and zizmor (online, so pinned SHAs are checked against their repositories) on the workflows and actions. actionlint, zizmor, and gitleaks are downloaded at pinned versions and checked against SHA-256 checksums in `verify.yml`; Dependabot cannot update those, so change a version and its checksum together.
-8. **Secrets** scans the full git history with gitleaks.
-9. **Verification** is the stable aggregate. It runs with `if: always()`, writes a table of job results to the run summary, and succeeds only when every other job succeeded, so a failed, cancelled, or skipped job fails the check.
+6. **Docs** builds the documentation site exactly as Pages does (`pnpm docs:build`): it typechecks the docs app, generates the API reference, renders the live demos, and fails on a broken internal link.
+7. **Release tooling** runs `semantic-release --version` on the release runtime. semantic-release checks its Node engine range first, so a release-tool upgrade that needs a newer runtime fails here instead of at release time.
+8. **Workflows** runs shellcheck on the scripts, actionlint on the workflows, and zizmor (online, so pinned SHAs are checked against their repositories) on the workflows and actions. actionlint, zizmor, and gitleaks are downloaded at pinned versions and checked against SHA-256 checksums in `verify.yml`; Dependabot cannot update those, so change a version and its checksum together.
+9. **Secrets** scans the full git history with gitleaks.
+10. **Verification** is the stable aggregate. It runs with `if: always()`, writes a table of job results to the run summary, and succeeds only when every other job succeeded, so a failed, cancelled, or skipped job fails the check.
 
 `Verification` is a naming contract with branch protection. Renaming that job breaks required status checks.
 
@@ -49,11 +50,39 @@ Verification has read-only repository permission, receives no secrets, and never
 
 ## GitHub Pages
 
-`pages.yml` publishes [the Flow Stack Pages site](https://clalexander.github.io/flow-stack/). The documentation site is built from `docs/site/` with the pinned Just the Docs remote theme. Each example under `examples/` is auto-discovered, built with a `/flow-stack/<example-directory>/` base path, and copied to the matching path (`/basic/`, `/advanced/`) alongside it. Adding a new example directory does not require a workflow change.
+`pages.yml` publishes [the Flow Stack Pages site](https://clalexander.github.io/flow-stack/). The documentation site is the `@flow-stack/docs` workspace package in `apps/docs`, built with [Astro Starlight](https://starlight.astro.build/) and the Nova theme. Its API reference is generated from the library's TSDoc on every build (`starlight-typedoc`), and its guides embed live demos that import the library source, so the site always documents the commit it was built from. Each example under `examples/` is auto-discovered, built with a `/flow-stack/<example-directory>/` base path, and copied to the matching path (`/basic/`, `/advanced/`) alongside the docs; `.github/scripts/assemble-pages-site.sh` fails if an example directory would overwrite a docs page. Adding a new example directory does not require a workflow change.
 
-The workflow runs after pushes to `main` and can be dispatched manually. Pull requests validate the examples through `verify.yml`; they do not create preview deployments. Repository Pages settings must use **GitHub Actions** as the deployment source.
+### When It Deploys
 
-The GitHub Pages workflow is the authoritative documentation build environment; the repository does not require a local Ruby or Bundler toolchain.
+`release.yml` calls `pages.yml` after its release job, so every push to `main` deploys once its release run succeeds, including docs-only changes that release nothing:
+
+- When the run published a release, Pages builds the new tag (for example `v1.2.3`), so the docs match the package on npm, including the new changelog entry.
+- Otherwise it builds the pushed commit.
+
+The release commit's own push skips the release job, and therefore Pages: the previous run already deployed its tag. The `github-pages` environment accepts deployments from `main` only, and every deployment runs from `main`, whichever ref it builds. Deployments share the `pages` concurrency group and are never cancelled.
+
+To redeploy without a push, for example after a release run failed after tagging, use **Actions → Pages → Run workflow** from `main`, optionally with a tag or commit in `ref`. Tags from before the Starlight migration have no `apps/docs` and cannot be built.
+
+Pull requests build the docs and the examples through `verify.yml`; they do not create preview deployments. Repository Pages settings must use **GitHub Actions** as the deployment source.
+
+### Working on the Docs
+
+Run the docs locally with live reload, or build them as CI does:
+
+```bash
+pnpm docs:dev
+pnpm docs:build
+```
+
+Restart `pnpm docs:dev` after adding a page. A running dev server does not pick up content pages created after it started, and they fail with `UnknownContentCollectionError: Unexpected error while rendering`. The production build is not affected.
+
+Pages live in `apps/docs/src/content/docs/`: Markdown, or MDX for pages with components. The sidebar groups pages by folder, ordered by each page's `sidebar.order`. Write internal links with the `/flow-stack/` base, such as `/flow-stack/guides/viewport/`; the link validator checks them on every build. Moved pages keep their old URLs through `redirects` in `apps/docs/astro.config.mjs`.
+
+Live demos are React components in `apps/docs/src/demos/`, rendered with `<LiveExample>`. Pass `source`, a repository-relative path such as `apps/docs/src/demos/QuickStartDemo.tsx`, to show the file that runs the demo below it, with a link to it on GitHub; `LiveExample` lists the files it can show. Sources longer than 60 lines start collapsed and scroll within a capped height. Demos import `flow-stack`, which the docs app resolves to `src/index.ts`, so a library change shows in the docs without a build. The standalone examples stay complete apps for consumers to copy, so a demo may repeat some of their code.
+
+The Examples pages embed the standalone examples themselves. Each `examples/*/src/App.tsx` exports its example as a component (`BasicExample`, `AdvancedExample`) that carries its own font and colors, and `App` renders it full-window. The docs import that component through the `@examples` alias and show the whole file as its source, so there is no second copy to keep in step. The pages pass `autoFocus={false}` until [#128](https://github.com/clalexander/flow-stack/issues/128) is fixed, and link to the standalone apps by their full URL, because a local preview serves only the docs.
+
+The API reference is generated into `apps/docs/src/content/docs/api/`, which is gitignored. Change it by changing the TSDoc in `src/`; `@group` tags put runtime exports under Components, Hooks, and Controller.
 
 Build both examples locally with:
 
@@ -86,7 +115,7 @@ React support is declared once, in `peerDependencies.react` in `package.json`. `
 
 Node majors are explicit in the compatibility matrix because a minimum version in `engines.node` does not imply which majors to test.
 
-The project runtime is declared once, in `.nvmrc`. Every job that runs on a single Node version reads it, through `setup-workspace` or `node-version-file`: Prepare compatibility matrix, Quality, Examples, Release tooling, the release and dry-run jobs, Pages, and the React compatibility watcher. They cannot drift apart, and local version managers such as nvm read the same file. Only the test matrix and the consumer job's floor name Node versions. Do not point `node-version-file` at `package.json`: `engines.node` is the range consumers can use, and setup-node resolves a range to the newest matching version cached on the runner, or else the newest it can download, so the runtime would change with runner images instead of with a commit.
+The project runtime is declared once, in `.nvmrc`. Every job that runs on a single Node version reads it, through `setup-workspace` or `node-version-file`: Prepare compatibility matrix, Quality, Examples, Docs, Release tooling, the release and dry-run jobs, Pages, and the React compatibility watcher. They cannot drift apart, and local version managers such as nvm read the same file. Only the test matrix and the consumer job's floor name Node versions. Do not point `node-version-file` at `package.json`: `engines.node` is the range consumers can use, and setup-node resolves a range to the newest matching version cached on the runner, or else the newest it can download, so the runtime would change with runner images instead of with a commit.
 
 The React compatibility watcher checks npm monthly for a newer React major. When one exists, it updates `peerDependencies` and the README compatibility sentence, then opens a pull request to `dev`. It never edits workflow YAML and never changes `devDependencies`, so local development stays on the current baseline while the matrix exercises the candidate.
 
@@ -161,4 +190,4 @@ Automated pull requests are created with a GitHub App installation token, not th
 
 ## Local Equivalents
 
-`pnpm verify` runs the code checks of the Quality and Test jobs in the same order: `format:check`, `build`, `lint`, `typecheck`, and `test`. The audits, the examples, and the workflow and secret scans run only in CI. See [the development guide](./README.md) for the fix commands.
+`pnpm verify` runs the code checks of the Quality and Test jobs in the same order: `format:check`, `build`, `lint`, `typecheck`, and `test`. The audits, the examples, the docs build, and the workflow and secret scans run only in CI; run `pnpm docs:build` locally after changing the docs or TSDoc. See [the development guide](./README.md) for the fix commands.

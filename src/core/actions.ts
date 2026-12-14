@@ -23,13 +23,31 @@ export interface NavigationActionOptions {
   /**
    * When `true` and the target route is already the active entry, replace it instead of
    * pushing a duplicate. Only applies to `push` actions.
+   *
+   * Reserved: part of the public contract, but not yet consumed by the runtime, so setting it
+   * does not change behavior in the current release.
    */
   replaceIfSame?: boolean;
-  /** Override focus behaviour for this action. */
+  /**
+   * Override focus behaviour for this action.
+   *
+   * Reserved: part of the public contract, but not yet consumed by the runtime, so setting it
+   * does not change behavior in the current release.
+   */
   focusBehavior?: NavigationFocusBehavior;
-  /** Override scroll reset behaviour for this action. */
+  /**
+   * Override scroll reset behaviour for this action.
+   *
+   * Reserved: part of the public contract, but not yet consumed by the runtime, so setting it
+   * does not change behavior in the current release.
+   */
   scrollBehavior?: NavigationScrollBehavior;
-  /** Override how this action is handled when another transition is already in progress. */
+  /**
+   * Override how this action is handled when another transition is already in progress.
+   *
+   * Reserved: part of the public contract, but not yet consumed by the runtime, so setting it
+   * does not change behavior in the current release.
+   */
   interruptPolicy?: NavigationInterruptPolicy;
 }
 

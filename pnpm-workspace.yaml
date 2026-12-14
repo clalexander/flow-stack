@@ -1,4 +1,5 @@
 packages:
+  - apps/*
   - examples/*
 
 # Every resolved version, including transitive ones, must be at least 2 days old: the shortest
@@ -15,6 +16,14 @@ audit:
     # minimatch.escape() mismatch on the same path, fixed only in minimatch 11.0.8. Same exposure;
     # remove once eslint-plugin-sort-exports supports minimatch >=11.0.8, or is replaced.
     - GHSA-c859-jr93-m5j4
+    # Three css-what advisories about untrusted selectors (parse and stringify stack exhaustion,
+    # unescaped delimiters), via astro > svgo 4 and its css-select 6 in the docs app. The only fix
+    # is css-what 8.1.0, a major ahead of both ranges. Astro loads svgo only for its opt-in SVG
+    # optimizer, which apps/docs does not configure, and the site is static. Remove once svgo
+    # supports css-what >=8.1.0.
+    - GHSA-2xp8-p559-r942
+    - GHSA-4x64-245j-54h4
+    - GHSA-9j36-46c5-8qff
 
 overrides:
   # Security floors are patched minimums, not exact pins, so later fixes still flow in. Remove a

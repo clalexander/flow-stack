@@ -45,6 +45,8 @@ export interface UseNavigationTransitionsResult {
  *
  * @param stackId - Optional ID of a specific stack to target. When omitted, uses the nearest provider.
  * @returns The current transition state and viewport metadata.
+ *
+ * @group Hooks
  */
 export function useNavigationTransitions(
   stackId?: NavigationStackId,

@@ -2,6 +2,9 @@ package-lock.json
 node_modules
 dist
 examples/*/dist
+.astro
+# Generated on every docs build by starlight-typedoc
+apps/docs/src/content/docs/api
 *.log
 .DS_Store
 coverage

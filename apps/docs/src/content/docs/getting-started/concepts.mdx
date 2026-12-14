@@ -1,0 +1,51 @@
+---
+title: Core concepts
+description: The building blocks of Flow Stack and how navigation state relates to rendering.
+sidebar:
+  order: 3
+---
+
+import LiveExample from '../../../components/LiveExample.astro';
+import { InboxDemo } from '../../../demos/InboxDemo';
+
+Flow Stack separates navigation state from scene rendering so each stack can live wherever your interface needs it.
+
+## Building blocks
+
+| Concept              | Description                                                                                                           |
+| -------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| **Provider**         | Owns the stack state. One per independent navigation context.                                                         |
+| **Screen**           | Declares a named route and its component.                                                                             |
+| **Viewport**         | Renders the visible scenes and runs transitions. Separate from the provider so you can position it freely.            |
+| **Scene**            | Individual scene container rendered by the viewport. Exposed for custom `renderScene` implementations.                |
+| **Controller**       | The headless state machine. The provider wraps one internally; you can also create one directly.                      |
+| `useNavigationStack` | Hook that gives any component inside the provider access to `push`, `pop`, `replace`, `reset`, and the current state. |
+
+## State and rendering are separate
+
+Anything inside the provider can read and drive the stack, not only the screens the viewport renders. In this panel, the toolbar sits outside the viewport: it reads the active route and depth, and its **Back** button pops the same stack the screens push onto.
+
+<LiveExample
+  label="Inbox panel with a toolbar outside the viewport"
+  source="apps/docs/src/demos/InboxDemo.tsx"
+>
+  <InboxDemo client:visible />
+</LiveExample>
+
+## Multiple independent stacks
+
+Mount as many `NavigationStackProvider` instances as you need. Each is fully isolated and identified by its `id`. When more than one stack is mounted, `useNavigationStack(stackId)` and `<NavigationStackViewport stackId="...">` target a specific stack instead of the nearest provider.
+
+## Type conventions
+
+All public types are exported from the package root, so import only the contracts your application needs:
+
+```ts
+import type { NavigationEntry, NavigationStackController } from 'flow-stack';
+```
+
+Route names, stack IDs, entry keys, and route IDs are string aliases. Route parameters and metadata default to `Record<string, unknown>`, while generic APIs let screens narrow their parameter shape.
+
+Most configuration object types are interfaces. Behavioral choices and action variants are unions, so TypeScript can narrow them from fields such as `type`. The [API reference](/flow-stack/api/readme/) documents every export.
+
+Next: [Provider guide](/flow-stack/guides/provider/) · [Viewport guide](/flow-stack/guides/viewport/) · [Transitions](/flow-stack/guides/transitions/)

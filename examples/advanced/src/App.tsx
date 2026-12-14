@@ -1,13 +1,13 @@
 import { faArrowLeft, faArrowUp } from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import {
-  NavigationRouteRegistry,
   NavigationStackProvider,
   NavigationStackViewport,
   useNavigationEntry,
   useNavigationStack,
   useNavigationTransitions,
   type NavigationReducedMotionPreference,
+  type NavigationRouteRegistry,
   type NavigationScreenRenderProps,
   type NavigationTransitionPresetName,
   type NavigationTransitionResolver,
@@ -349,6 +349,7 @@ function BackButtonsOverlay({
 }
 
 function ExampleShell({
+  autoFocus,
   anchor,
   reducedMotion,
   duration,
@@ -358,6 +359,7 @@ function ExampleShell({
   onDurationChange,
   onRootTransitionPresetChange,
 }: {
+  autoFocus?: boolean;
   anchor: 'left' | 'right';
   reducedMotion: NavigationReducedMotionPreference;
   duration: number;
@@ -383,6 +385,7 @@ function ExampleShell({
       <div style={{ ...frameStyle, position: 'relative' }}>
         <BackButtonsOverlay anchor={anchor} duration={duration} />
         <NavigationStackViewport
+          autoFocus={autoFocus}
           anchor={anchor}
           reducedMotion={reducedMotion}
           mountStrategy="active-plus-previous"
@@ -408,7 +411,18 @@ const routes: NavigationRouteRegistry = [
   },
 ];
 
-export function App() {
+export interface AdvancedExampleProps {
+  /**
+   * Passed to the viewport. Leave it unset in a full-window app. Where the example sits below
+   * other page content, as in the docs, pass `false` so loading the page does not move focus
+   * and scroll to the example
+   * ([#128](https://github.com/clalexander/flow-stack/issues/128)).
+   */
+  autoFocus?: boolean;
+}
+
+/** The example on its own, without the page around it. The docs embed this component. */
+export function AdvancedExample({ autoFocus }: AdvancedExampleProps) {
   const [anchor, setAnchor] = useState<'left' | 'right'>('left');
   const [reducedMotion, setReducedMotion] =
     useState<NavigationReducedMotionPreference>('system');
@@ -430,25 +444,32 @@ export function App() {
   );
 
   return (
-    <div style={pageStyle}>
-      <NavigationStackProvider
-        id="advanced-example"
-        initialRoute={{ name: 'home' }}
-        routes={routes}
-        transition={transitionResolver}
+    <NavigationStackProvider
+      id="advanced-example"
+      initialRoute={{ name: 'home' }}
+      routes={routes}
+      transition={transitionResolver}
+      reducedMotion={reducedMotion}
+    >
+      <ExampleShell
+        autoFocus={autoFocus}
+        anchor={anchor}
         reducedMotion={reducedMotion}
-      >
-        <ExampleShell
-          anchor={anchor}
-          reducedMotion={reducedMotion}
-          duration={duration}
-          rootTransitionPreset={rootTransitionPreset}
-          onAnchorChange={setAnchor}
-          onReducedMotionChange={setReducedMotion}
-          onDurationChange={setDuration}
-          onRootTransitionPresetChange={setRootTransitionPreset}
-        />
-      </NavigationStackProvider>
+        duration={duration}
+        rootTransitionPreset={rootTransitionPreset}
+        onAnchorChange={setAnchor}
+        onReducedMotionChange={setReducedMotion}
+        onDurationChange={setDuration}
+        onRootTransitionPresetChange={setRootTransitionPreset}
+      />
+    </NavigationStackProvider>
+  );
+}
+
+export function App() {
+  return (
+    <div style={pageStyle}>
+      <AdvancedExample />
     </div>
   );
 }
@@ -459,21 +480,26 @@ const pageStyle: React.CSSProperties = {
   display: 'grid',
   placeItems: 'center',
   background: '#f5f5f5',
-  fontFamily:
-    'Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
   padding: 24,
   boxSizing: 'border-box',
 };
 
+// The shell sets its own font and colors, so the example looks the same on any page. It wraps
+// the panel above the stack when there is no room for both side by side.
 const shellStyle: React.CSSProperties = {
   width: 'min(980px, 100%)',
-  display: 'grid',
-  gridTemplateColumns: '280px minmax(320px, 1fr)',
+  display: 'flex',
+  flexWrap: 'wrap',
   gap: 24,
   alignItems: 'stretch',
+  color: '#171717',
+  colorScheme: 'light',
+  fontFamily:
+    'Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
 };
 
 const panelStyle: React.CSSProperties = {
+  flex: '1 1 280px',
   border: '1px solid #d4d4d4',
   borderRadius: 16,
   background: '#ffffff',
@@ -497,7 +523,7 @@ const panelTitleStyle: React.CSSProperties = {
 };
 
 const frameStyle: React.CSSProperties = {
-  width: '100%',
+  flex: '999 1 320px',
   minHeight: 560,
   border: '1px solid #d4d4d4',
   borderRadius: 16,

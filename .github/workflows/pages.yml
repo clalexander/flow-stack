@@ -1,16 +1,26 @@
+# Builds the documentation site (apps/docs) and the standalone examples into one GitHub Pages site
+# and deploys it. release.yml calls this after every release run on main, passing the release tag
+# when that run published one and the pushed commit otherwise (docs/development/ci.md). Dispatch it
+# from main to redeploy without a push.
 name: Pages
 
 'on':
-  push:
-    branches:
-      - main
+  workflow_call:
+    inputs:
+      ref:
+        description: Tag or commit to build. Empty builds the commit that triggered the caller.
+        type: string
+        default: ''
   workflow_dispatch:
+    inputs:
+      ref:
+        description: >-
+          Tag or commit to build, for example v1.2.3. Empty builds the selected branch. Tags from
+          before the Starlight docs have no apps/docs and cannot build.
+        type: string
+        default: ''
 
 permissions: {}
-
-concurrency:
-  group: pages
-  cancel-in-progress: false
 
 jobs:
   build:
@@ -23,10 +33,14 @@ jobs:
       pages: write
       id-token: write
 
+    env:
+      ASTRO_TELEMETRY_DISABLED: '1'
+
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ inputs.ref }}
           persist-credentials: false
 
       - name: Setup workspace
@@ -35,17 +49,14 @@ jobs:
       - name: Configure Pages
         uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
 
-      - name: Build usage docs
-        uses: actions/jekyll-build-pages@44a6e6beabd48582f863aeeb6cb2151cc1716697 # v1.0.13
-        with:
-          source: docs/site
-          destination: site
+      - name: Build docs
+        run: bash .github/scripts/run-gate.sh pnpm docs:build
 
       - name: Build examples
         run: node .github/scripts/build-pages-examples.ts
 
       - name: Assemble Pages site
-        run: .github/scripts/assemble-pages-site.sh
+        run: bash .github/scripts/assemble-pages-site.sh
 
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
@@ -57,6 +68,10 @@ jobs:
     needs: build
     runs-on: ubuntu-24.04
     timeout-minutes: 10
+    # Job-level, because this workflow is also called from release.yml. Never cancel a deployment.
+    concurrency:
+      group: pages
+      cancel-in-progress: false
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}

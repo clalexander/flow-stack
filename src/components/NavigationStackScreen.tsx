@@ -61,6 +61,8 @@ export interface NavigationStackScreenProps<
  * Place `<NavigationStackScreen>` elements as direct children of
  * `<NavigationStackProvider>` to register routes without a separate
  * `routes` prop. The component always renders `null`.
+ *
+ * @group Components
  */
 export function NavigationStackScreen<
   TRouteName extends NavigationRouteName = NavigationRouteName,

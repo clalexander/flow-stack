@@ -21,6 +21,8 @@ export interface UseNavigationStackResult extends NavigationStackController {}
  *
  * @param stackId - Optional ID of a specific stack to target. When omitted, uses the nearest provider.
  * @returns The controller for the resolved stack.
+ *
+ * @group Hooks
  */
 export function useNavigationStack(
   stackId?: NavigationStackId,
