@@ -1,6 +1,7 @@
 ---
-// Nova's hero, with a decorative backdrop behind it and the title set in a display typeface.
-// Only the home page has a hero, so only it loads the typeface.
+// Nova's hero, with a decorative backdrop behind it, the title set in a display typeface, and a
+// button that pauses the looping illustration. Only the home page has a hero, so only it loads
+// the typeface.
 import { Font } from 'astro:assets';
 import NovaHero from 'starlight-theme-nova/components/Hero.astro';
 ---
@@ -9,7 +10,55 @@ import NovaHero from 'starlight-theme-nova/components/Hero.astro';
   <Font cssVariable="--font-display" preload />
   <div class="home-hero-backdrop" aria-hidden="true"></div>
   <NovaHero />
+  <button
+    type="button"
+    class="home-hero-pause"
+    aria-label="Pause animation"
+    aria-pressed="false"
+    hidden
+  >
+    <svg class="icon-pause" viewBox="0 0 16 16" aria-hidden="true">
+      <path
+        d="M5 3.5v9M11 3.5v9"
+        stroke="currentColor"
+        stroke-width="2.5"
+        stroke-linecap="round"></path>
+    </svg>
+    <svg class="icon-play" viewBox="0 0 16 16" aria-hidden="true">
+      <path
+        d="M5.5 3.5v9l7-4.5z"
+        fill="currentColor"
+        stroke="currentColor"
+        stroke-width="1.5"
+        stroke-linejoin="round"></path>
+    </svg>
+  </button>
 </div>
+
+<script>
+  // The illustration loops, so it gets a button to pause it (WCAG 2.2.2). Nova renders it as a
+  // plain image, so this wraps the image to put the button on its corner. An image's animation
+  // can't be paused from the page: pausing loads it as hero.svg#still, which shows the full stack
+  // without motion, and playing loads it again from the start.
+  const image = document.querySelector<HTMLImageElement>(
+    '.home-hero .hero > img',
+  );
+  const button = document.querySelector<HTMLButtonElement>('.home-hero-pause');
+  if (image && button) {
+    const art = document.createElement('div');
+    art.className = 'home-hero-art';
+    image.replaceWith(art);
+    art.append(image, button);
+    button.hidden = false;
+    button.addEventListener('click', () => {
+      const paused = button.getAttribute('aria-pressed') !== 'true';
+      button.setAttribute('aria-pressed', String(paused));
+      const url = new URL(image.src);
+      url.hash = paused ? 'still' : '';
+      image.src = url.href;
+    });
+  }
+</script>
 
 <style>
   /* The backdrop spans the page width, so the content panel clips what passes its edges. */
@@ -111,6 +160,77 @@ import NovaHero from 'starlight-theme-nova/components/Hero.astro';
     .home-hero-backdrop {
       --glow-stack-at: 76% 48%;
       --glow-title-at: 24% 40%;
+    }
+  }
+
+  /* The wrapper the script puts around the illustration takes over Nova's sizing of it. */
+  .home-hero :global(.home-hero-art) {
+    position: relative;
+    width: min(70%, 20rem);
+    margin-inline: auto;
+  }
+
+  .home-hero :global(.home-hero-art > img) {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+
+  @media (min-width: 50rem) {
+    .home-hero :global(.home-hero-art) {
+      order: 2;
+      width: min(100%, 25rem);
+    }
+  }
+
+  /* In the illustration's bottom-left corner, clear of the screens when they rest. It stays light
+     on the indigo tile in both color modes. */
+  .home-hero-pause {
+    position: absolute;
+    bottom: 5%;
+    left: 5%;
+    display: grid;
+    place-items: center;
+    width: 2rem;
+    height: 2rem;
+    padding: 0;
+    border: 1px solid rgb(255 255 255 / 0.4);
+    border-radius: 50%;
+    background: rgb(30 27 75 / 0.4);
+    color: #fff;
+    cursor: pointer;
+    backdrop-filter: blur(4px);
+    transition: background-color 0.15s;
+  }
+
+  .home-hero-pause:hover {
+    background: rgb(30 27 75 / 0.65);
+  }
+
+  .home-hero-pause:focus-visible {
+    outline: 2px solid #fff;
+    outline-offset: 2px;
+  }
+
+  .home-hero-pause svg {
+    width: 1rem;
+    height: 1rem;
+  }
+
+  .home-hero-pause[aria-pressed='true'] .icon-pause,
+  .home-hero-pause[aria-pressed='false'] .icon-play {
+    display: none;
+  }
+
+  /* Hidden until the script places it. */
+  .home-hero-pause[hidden] {
+    display: none;
+  }
+
+  /* Nothing moves with reduced motion, so there is nothing to pause. */
+  @media (prefers-reduced-motion: reduce) {
+    .home-hero-pause {
+      display: none;
     }
   }
 
