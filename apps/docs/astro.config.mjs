@@ -52,9 +52,9 @@ export default defineConfig({
   fonts: [
     {
       provider: fontProviders.google(),
-      name: 'Bricolage Grotesque',
+      name: 'Space Grotesk',
       cssVariable: '--font-display',
-      weights: [800],
+      weights: [700],
       styles: ['normal'],
     },
   ],
