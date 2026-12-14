@@ -1,6 +1,6 @@
 {
   "name": "flow-stack",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "description": "A React library for stack-based navigation inside external containers.",
   "keywords": [
     "flow-stack",
