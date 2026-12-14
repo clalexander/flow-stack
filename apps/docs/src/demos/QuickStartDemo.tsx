@@ -45,9 +45,7 @@ export function QuickStartDemo() {
       <NavigationStackProvider id="main" initialRoute={{ name: 'home' }}>
         <NavigationStackScreen name="home" component={HomeScreen} />
         <NavigationStackScreen name="details" component={DetailsScreen} />
-        {/* TODO(#128): drop autoFocus={false} once the viewport stops focusing on first
-            render; until then an embedded stack scrolls the page to itself on load. */}
-        <NavigationStackViewport autoFocus={false} />
+        <NavigationStackViewport />
       </NavigationStackProvider>
     </div>
   );

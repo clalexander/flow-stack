@@ -11,9 +11,7 @@ Flow Stack provides focus, announcement, and reduced-motion controls while leavi
 
 The viewport's `autoFocus` (default `true`) focuses the incoming scene after each navigation action. `restoreFocusOnBack` returns focus to the viewport container on pop actions.
 
-:::caution[Known issue]
-The viewport also moves focus into the first scene when it mounts, which can scroll the page to the viewport. Until [#128](https://github.com/clalexander/flow-stack/issues/128) is fixed, pass `autoFocus={false}` to a viewport that renders below other page content; the live demos on this site do.
-:::
+The viewport does not move focus when it first mounts, so a stack lower on the page neither takes focus nor scrolls the page on load. To focus a screen when its stack opens, such as a stack in a drawer that just opened, focus it from your application.
 
 Add `data-navigation-autofocus` to an element inside a screen to make it the preferred focus target.
 

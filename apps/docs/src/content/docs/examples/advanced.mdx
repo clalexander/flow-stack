@@ -11,9 +11,7 @@ import { AdvancedExample } from '@examples/advanced/src/App';
 A settings-style panel that builds on the [basic example](/flow-stack/examples/basic/). The controls sit outside the viewport and drive the same stack the screens use.
 
 <LiveExample label="Advanced example" source="examples/advanced/src/App.tsx">
-  {/* TODO(#128): drop autoFocus={false} once the viewport stops focusing on first render;
-      until then an embedded stack scrolls the page to itself on load. */}
-  <AdvancedExample client:visible autoFocus={false} />
+  <AdvancedExample client:visible />
 </LiveExample>
 
 ## What it shows

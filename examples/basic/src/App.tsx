@@ -40,18 +40,8 @@ function DetailsScreen({ params }: NavigationScreenRenderProps) {
   );
 }
 
-export interface BasicExampleProps {
-  /**
-   * Passed to the viewport. Leave it unset in a full-window app. Where the example sits below
-   * other page content, as in the docs, pass `false` so loading the page does not move focus
-   * and scroll to the example
-   * ([#128](https://github.com/clalexander/flow-stack/issues/128)).
-   */
-  autoFocus?: boolean;
-}
-
 /** The example on its own, without the page around it. The docs embed this component. */
-export function BasicExample({ autoFocus }: BasicExampleProps) {
+export function BasicExample() {
   return (
     <div style={frameStyle}>
       <NavigationStackProvider
@@ -60,7 +50,7 @@ export function BasicExample({ autoFocus }: BasicExampleProps) {
       >
         <NavigationStackScreen name="home" component={HomeScreen} />
         <NavigationStackScreen name="details" component={DetailsScreen} />
-        <NavigationStackViewport autoFocus={autoFocus} />
+        <NavigationStackViewport />
       </NavigationStackProvider>
     </div>
   );
