@@ -219,9 +219,7 @@ export function OnboardingDemo() {
           <NavigationStackScreen name="done" component={DoneScreen} />
           <Progress />
           <div className="demo-viewport">
-            {/* TODO(#128): drop autoFocus={false} once the viewport stops focusing on first
-                render; until then an embedded stack scrolls the page to itself on load. */}
-            <NavigationStackViewport ariaLabel="Onboarding" autoFocus={false} />
+            <NavigationStackViewport ariaLabel="Onboarding" />
           </div>
         </NavigationStackProvider>
       </div>

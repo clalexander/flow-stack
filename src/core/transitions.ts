@@ -92,9 +92,12 @@ export interface NavigationTransitionResolverContext {
   toEntry: NavigationEntry | null;
   /** Current stack depth (number of entries). */
   depth: number;
-  /** The viewport's anchor edge at the time of the transition. */
+  /** The anchor of the viewport that renders the stack, or `'auto'` when none does. */
   anchor: NavigationAnchor;
-  /** Resolved orientation (horizontal or vertical). */
+  /**
+   * The orientation of the viewport that renders the stack (`'horizontal'` or `'vertical'`),
+   * which sets the default slide's axis, or `'auto'` when no viewport renders it.
+   */
   orientation: NavigationOrientation;
   /** The route's configured presentation mode. */
   presentation: NavigationPresentation;
@@ -121,9 +124,9 @@ export interface NavigationTransitionRuntimeState {
   actionType: NavigationAction['type'];
   /** The resolved animation direction. */
   direction: NavigationDirection;
-  /** The viewport anchor at the time this transition started. */
+  /** The viewport's anchor when this transition started, or `'auto'` without a viewport. */
   anchor: NavigationAnchor;
-  /** Resolved animation orientation. */
+  /** The viewport's orientation when this transition started, or `'auto'` without a viewport. */
   orientation: NavigationOrientation;
   /** Current lifecycle phase of the transition. */
   phase: NavigationScenePhase;

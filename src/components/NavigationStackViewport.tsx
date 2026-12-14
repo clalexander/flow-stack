@@ -12,7 +12,11 @@ import {
   getInactiveSceneAriaAttributes,
   getNavigationViewportAriaAttributes,
 } from '../a11y/aria';
-import { applyNavigationFocus, restoreNavigationFocus } from '../a11y/focus';
+import {
+  applyNavigationFocus,
+  restoreNavigationFocus,
+  revealNavigationFocus,
+} from '../a11y/focus';
 import { NavigationStackContext } from '../context/NavigationStackContext';
 import { NavigationStackRegistryContext } from '../context/NavigationStackRegistryContext';
 import { NavigationViewportContext } from '../context/NavigationViewportContext';
@@ -66,18 +70,26 @@ export interface NavigationStackViewportProps {
    */
   stackId?: NavigationStackId;
   /**
-   * The edge of the viewport from which scenes enter and exit.
+   * The edge of the viewport the stack is anchored to. Pushed scenes enter from the opposite
+   * edge: `'right'` mirrors horizontal movement and `'bottom'` mirrors vertical movement, for
+   * every transition. See `NavigationAnchor`.
    * @default 'left'
    */
   anchor?: NavigationAnchor;
   /**
-   * The scroll axis of the slide animation. Inferred from `anchor` when omitted.
+   * The axis of the default slide, used when no action, route, or stack transition applies.
+   * Inferred from `anchor` when omitted or `'auto'`: vertical for `'top'` and `'bottom'`,
+   * otherwise horizontal.
    */
   orientation?: NavigationOrientation;
   /**
-   * How the animation direction and orientation are derived from the `anchor`.
+   * How the `direction` that `useNavigationTransitions` reports while no transition runs is
+   * derived from the `anchor`.
    * @default 'follow-anchor'
+   * @deprecated It changes no animation. Use `anchor` and transitions instead. It will be
+   * removed in the next major version.
    */
+  // eslint-disable-next-line @typescript-eslint/no-deprecated -- supported until the next major version
   anchorAnimationPolicy?: NavigationAnchorAnimationPolicy;
   /**
    * Custom scene renderer. When provided, replaces the default `NavigationStackScene`.
@@ -112,7 +124,8 @@ export interface NavigationStackViewportProps {
   reducedMotion?: NavigationReducedMotionPreference;
   /**
    * When `true`, focuses the first focusable element in the incoming scene after
-   * each navigation action. Set to `false` to manage focus manually.
+   * each navigation action. The viewport does not move focus when it first mounts.
+   * Set to `false` to manage focus manually.
    * @default true
    */
   autoFocus?: boolean;
@@ -137,6 +150,23 @@ export interface NavigationStackViewportProps {
   onTransitionStart?: (context: NavigationTransitionLifecycleContext) => void;
   /** Called when a transition animation ends. */
   onTransitionEnd?: (context: NavigationTransitionLifecycleContext) => void;
+}
+
+/** The viewport's own scene element for `entryKey`, not one of a nested stack's. */
+function findSceneElement(
+  container: HTMLElement | null,
+  entryKey: string | undefined,
+): HTMLElement | null {
+  if (!container || entryKey === undefined) {
+    return null;
+  }
+
+  const scene = Array.from(container.children).find(
+    (child) =>
+      child instanceof HTMLElement &&
+      child.dataset.navigationEntryKey === entryKey,
+  );
+  return scene instanceof HTMLElement ? scene : null;
 }
 
 function resolvePhase(
@@ -212,15 +242,47 @@ export function NavigationStackViewport(
   stateRef.current = state;
 
   const anchor = props.anchor ?? 'left';
-  const { orientation: anchorOrientation, direction: anchorDirection } =
-    resolveAnchorAnimation(anchor, props.anchorAnimationPolicy);
-  const orientation = props.orientation ?? anchorOrientation;
+  const { direction: anchorDirection } = resolveAnchorAnimation(
+    anchor,
+    // eslint-disable-next-line @typescript-eslint/no-deprecated -- supported until the next major version
+    props.anchorAnimationPolicy,
+  );
+  // The anchor alone infers the orientation: the deprecated policy changes no animation.
+  const orientation =
+    props.orientation === undefined || props.orientation === 'auto'
+      ? resolveAnchorAnimation(anchor).orientation
+      : props.orientation;
+
+  // Report the anchor and orientation to the provider, which resolves each transition with
+  // them: a resolver sees them, and the orientation picks the default slide's axis.
+  const registerViewportLayout =
+    stackContext?.controller === controller
+      ? stackContext.registerViewportLayout
+      : undefined;
+  useEffect(
+    () => registerViewportLayout?.({ anchor, orientation }),
+    [registerViewportLayout, anchor, orientation],
+  );
   const reducedMotion = props.reducedMotion ?? 'system';
   const mountStrategy = props.mountStrategy ?? 'active-only';
   const overflowBehavior = props.overflowBehavior ?? 'clip';
   const { stackId } = controller;
 
+  // The active index that focus last followed. It starts at the index the viewport mounts
+  // with, so mounting, which is not a navigation action, leaves focus where it is. Comparing
+  // indexes, instead of skipping the first run, also holds under StrictMode, which runs
+  // mount effects twice.
+  const focusedIndexRef = useRef(state.activeIndex);
+  // The element focused while a transition was running, to scroll into view once it ends.
+  const scrollOnTransitionEndRef = useRef<HTMLElement | null>(null);
+
   useEffect(() => {
+    if (focusedIndexRef.current === state.activeIndex) {
+      return;
+    }
+    focusedIndexRef.current = state.activeIndex;
+    scrollOnTransitionEndRef.current = null;
+
     if (propsRef.current.autoFocus === false) {
       return;
     }
@@ -233,10 +295,23 @@ export function NavigationStackViewport(
     if (propsRef.current.restoreFocusOnBack && isBackward) {
       restoreNavigationFocus(containerRef.current);
     } else {
-      applyNavigationFocus({
-        container: containerRef.current,
+      // Search only the incoming scene: while the transition runs, the outgoing scene is
+      // mounted too, and on a push it comes first in the DOM.
+      const { entries, activeIndex, isTransitioning } = stateRef.current;
+      const focused = applyNavigationFocus({
+        container:
+          findSceneElement(containerRef.current, entries[activeIndex]?.key) ??
+          containerRef.current,
         behavior: 'auto',
       });
+      // Focusing does not scroll. While the transition runs, the incoming scene starts outside
+      // its resting place, such as below the viewport for a slide up, so wait until it has
+      // arrived before scrolling it into view.
+      if (isTransitioning) {
+        scrollOnTransitionEndRef.current = focused;
+      } else {
+        revealNavigationFocus(focused);
+      }
     }
   }, [state.activeIndex]);
 
@@ -284,6 +359,11 @@ export function NavigationStackViewport(
   useEffect(() => {
     const wasTransitioning = prevIsTransitioningRef.current;
     prevIsTransitioningRef.current = stateRef.current.isTransitioning;
+
+    if (wasTransitioning && !stateRef.current.isTransitioning) {
+      revealNavigationFocus(scrollOnTransitionEndRef.current);
+      scrollOnTransitionEndRef.current = null;
+    }
 
     if (
       stateRef.current.isTransitioning &&
@@ -376,6 +456,7 @@ export function NavigationStackViewport(
         phase,
         direction,
         entryIndex,
+        anchor,
       );
       const curve =
         phase === 'enter'
@@ -413,6 +494,7 @@ export function NavigationStackViewport(
     renderableEntries,
     state.entries,
     state.activeIndex,
+    anchor,
   ]);
 
   const ariaAttrs = getNavigationViewportAriaAttributes(

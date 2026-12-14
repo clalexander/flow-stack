@@ -56,7 +56,7 @@ Verification has read-only repository permission, receives no secrets, and never
 
 `release.yml` calls `pages.yml` after its release job, so every push to `main` deploys once its release run succeeds, including docs-only changes that release nothing:
 
-- When the run published a release, Pages builds the new tag (for example `v1.2.3`), so the docs match the package on npm, including the new changelog entry.
+- When the run published a release, Pages builds the new tag (for example `v1.2.3`), so the docs match the package on npm, including the new changelog entry and the version beside the site title, which `apps/docs/src/site.ts` reads from the root `package.json`.
 - Otherwise it builds the pushed commit.
 
 The release commit's own push skips the release job, and therefore Pages: the previous run already deployed its tag. The `github-pages` environment accepts deployments from `main` only, and every deployment runs from `main`, whichever ref it builds. Deployments share the `pages` concurrency group and are never cancelled.
@@ -80,7 +80,7 @@ Pages live in `apps/docs/src/content/docs/`: Markdown, or MDX for pages with com
 
 Live demos are React components in `apps/docs/src/demos/`, rendered with `<LiveExample>`. Pass `source`, a repository-relative path such as `apps/docs/src/demos/QuickStartDemo.tsx`, to show the file that runs the demo below it, with a link to it on GitHub; `LiveExample` lists the files it can show. Sources longer than 60 lines start collapsed and scroll within a capped height. Demos import `flow-stack`, which the docs app resolves to `src/index.ts`, so a library change shows in the docs without a build. The standalone examples stay complete apps for consumers to copy, so a demo may repeat some of their code.
 
-The Examples pages embed the standalone examples themselves. Each `examples/*/src/App.tsx` exports its example as a component (`BasicExample`, `AdvancedExample`) that carries its own font and colors, and `App` renders it full-window. The docs import that component through the `@examples` alias and show the whole file as its source, so there is no second copy to keep in step. The pages pass `autoFocus={false}` until [#128](https://github.com/clalexander/flow-stack/issues/128) is fixed, and link to the standalone apps by their full URL, because a local preview serves only the docs.
+The Examples pages embed the standalone examples themselves. Each `examples/*/src/App.tsx` exports its example as a component (`BasicExample`, `AdvancedExample`) that carries its own font and colors, and `App` renders it full-window. The docs import that component through the `@examples` alias and show the whole file as its source, so there is no second copy to keep in step. The pages link to the standalone apps by their full URL, because a local preview serves only the docs.
 
 The API reference is generated into `apps/docs/src/content/docs/api/`, which is gitignored. Change it by changing the TSDoc in `src/`; `@group` tags put runtime exports under Components, Hooks, and Controller.
 

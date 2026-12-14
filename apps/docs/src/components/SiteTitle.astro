@@ -1,0 +1,42 @@
+---
+// Nova's site title, followed by the version of Flow Stack the site documents. The version
+// links to its release notes.
+import NovaSiteTitle from 'starlight-theme-nova/components/SiteTitle.astro';
+
+import { releaseNotesUrl, version } from '../site';
+---
+
+<div class="site-title-row">
+  <NovaSiteTitle />
+  <a class="site-version" href={releaseNotesUrl}>
+    <span class="sr-only">Release notes for </span>v{version}
+  </a>
+</div>
+
+<style>
+  .site-title-row {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-width: 0;
+  }
+
+  .site-version {
+    flex-shrink: 0;
+    padding: 0.125rem 0.5rem;
+    border: 1px solid var(--sl-color-gray-5);
+    border-radius: 999px;
+    color: var(--sl-color-gray-2);
+    font-size: var(--sl-text-xs);
+    font-variant-numeric: tabular-nums;
+    font-weight: 500;
+    line-height: 1.5;
+    text-decoration: none;
+  }
+
+  .site-version:hover,
+  .site-version:focus-visible {
+    border-color: currentColor;
+    color: var(--sl-color-text-accent);
+  }
+</style>

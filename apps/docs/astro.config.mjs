@@ -58,6 +58,8 @@ export default defineConfig({
       social: [{ icon: 'github', label: 'GitHub', href: repository }],
       editLink: { baseUrl: `${repository}/edit/dev/apps/docs/` },
       customCss: ['./src/styles/theme.css'],
+      // Shows the library version beside the title, on top of the Nova theme's own title.
+      components: { SiteTitle: './src/components/SiteTitle.astro' },
       sidebar: [
         {
           label: 'Getting started',
